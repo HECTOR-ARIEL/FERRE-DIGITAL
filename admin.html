@@ -146,8 +146,9 @@ dialog{overflow:auto}
 
 <section id="t-hist" hidden>
  <div class="c r"><input id="hq" type="search" placeholder="Buscar por cliente o Nº de presupuesto" oninput="clearTimeout(window._th);window._th=setTimeout(()=>{lh=30;cargaHist()},350)">
-  <div class="seg" id="hfil" style="width:100%;margin:8px 0 0"><button type="button" data-f="" class="on" onclick="filHist(this)">Todos</button><button type="button" data-f="no" onclick="filHist(this)">Sin entregar <span id="hpend"></span></button><button type="button" data-f="si" onclick="filHist(this)">Entregados</button></div></div>
- <div class="c w fija" style="padding:0"><table><thead><tr><th class="cc"><input type="checkbox" class="ck" id="hall" title="Seleccionar todos los mostrados" onchange="H.forEach(p=>this.checked?selH.add(p.id):selH.delete(p.id));pintaHist()"></th><th>Nº</th><th>Fecha</th><th>Cliente</th><th class="n hide-sm">Productos</th><th class="n">Total</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
+  <div class="seg" id="hfil" style="width:100%;margin:8px 0 0"><button type="button" data-f="" class="on" onclick="filHist(this)">Todos</button><button type="button" data-f="no" onclick="filHist(this)">Sin entregar <span id="hpend"></span></button><button type="button" data-f="si" onclick="filHist(this)">Entregados</button><button type="button" data-f="ctl" onclick="filHist(this)" title="Lo que los clientes tildaron en «Mi pedido»: qué llegó, qué no y qué llegó de menos">Controlados</button></div></div>
+ <div id="hctl" hidden></div>
+ <div class="c w fija" id="htab" style="padding:0"><table><thead><tr><th class="cc"><input type="checkbox" class="ck" id="hall" title="Seleccionar todos los mostrados" onchange="H.forEach(p=>this.checked?selH.add(p.id):selH.delete(p.id));pintaHist()"></th><th>Nº</th><th>Fecha</th><th>Cliente</th><th class="n hide-sm">Productos</th><th class="n">Total</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
  <p style="text-align:center"><button id="hmas" class="s" hidden onclick="lh+=30;cargaHist()">Ver más</button></p>
  <div id="hbar" class="selbar" hidden><span><b id="hsel">0</b> seleccionado(s)</span>
   <button class="s" onclick="selH.clear();pintaHist()">Cancelar</button><button onclick="entregarSel()">Marcar entregados</button><button id="bunif" onclick="unificarHist()">Unificar en uno</button><button id="bhdel" class="danger" onclick="borrarHist()">Eliminar</button></div>
@@ -917,6 +918,7 @@ async function refrescar(n=0){try{await load(true)}catch{if(n<3)setTimeout(()=>r
 // Historial: todos los presupuestos guardados, con búsqueda por cliente o número
 let lh=30;const selH=new Set();
 async function cargaHist(){const t=$('hq').value.trim().replace(/[,()%*]/g,' ').trim();
+ $('hctl').hidden=HF!='ctl';$('htab').hidden=HF=='ctl';if(HF=='ctl'){$('hmas').hidden=true;return cargaCtl(t)}
  // Primero los que faltan entregar (más nuevos arriba); después los entregados, el último entregado primero
  let q=sb.from('presupuestos').select('*').order('entregado',{ascending:false,nullsFirst:true}).order('id',{ascending:false}).limit(lh+1);
  if(t)q=/^\d+$/.test(t)?q.or(`id.eq.${t},cliente.ilike.*${t}*`):q.ilike('cliente',`%${t}%`);
@@ -946,6 +948,26 @@ function marcaPrep(j,v){const ok=prepLee(VER);v?ok.add(j):ok.delete(j);guardaLS(
 function limpiaPrep(){try{localStorage.removeItem(prepK(VER))}catch{}pintaVer()}
 // Entregas: cada presupuesto se marca como entregado (con la fecha). Los unificados siguen al presupuesto final.
 let HF='';
+// Historial > Controlados: lo que cada cliente tildó en "Mi pedido" (control.html). Primero los que tienen algo que no
+// llegó o llegó de menos. Se busca con el mismo buscador (cliente o Nº).
+async function cargaCtl(t){$('hctl').innerHTML='<p class="m">Cargando…</p>';
+ const{data:M,error}=await sb.from('control_pedido').select('presupuesto_id,idx,estado,recibido,actualizado').order('actualizado',{ascending:false});
+ if(error)return $('hctl').innerHTML=`<p class="m">${esc(msg(error))}</p>`;
+ const ids=[...new Set((M||[]).map(m=>m.presupuesto_id))];
+ if(!ids.length)return $('hctl').innerHTML='<div class="c m">Todavía ningún cliente controló su pedido.</div>';
+ let q=sb.from('presupuestos').select('id,fecha,cliente,lineas').in('id',ids);
+ if(t)q=/^\d+$/.test(t)?q.or(`id.eq.${t},cliente.ilike.*${t}*`):q.ilike('cliente',`%${t}%`);
+ const{data:Pr}=await q;
+ const G=(Pr||[]).map(p=>{const m=M.filter(x=>x.presupuesto_id==p.id),e={};for(const x of m)e[x.idx]=x;
+  const L=p.lineas||[],cu=s=>L.filter((_,i)=>e[i]?.estado==s).length;return{p,e,L,ult:m[0].actualizado,ok:cu('llego'),no:cu('falta'),pa:cu('parcial')}})
+  .sort((a,b)=>(b.no+b.pa>0)-(a.no+a.pa>0)||b.ult.localeCompare(a.ult));
+ const pill=(t,c)=>`<span style="padding:2px 9px;border-radius:99px;border:1px solid ${c||'var(--b)'};color:${c||'var(--m)'};font-size:12px;font-weight:600;white-space:nowrap">${t}</span>`;
+ $('hctl').innerHTML=G.map(({p,e,L,ult,ok,no,pa})=>`<div class="c" style="margin-bottom:10px${no+pa?';border-color:var(--no)':''}">
+  <div class="r" style="justify-content:space-between"><div><b>Nº ${p.id} · ${esc(p.cliente||'-')}</b><div class="m" style="font-size:12px">Presupuesto del ${new Date(p.fecha).toLocaleDateString('es')} · controló el ${new Date(ult).toLocaleString('es',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div></div>
+  <div class="r" style="gap:4px">${pill('Llegó '+ok,'#16a34a')}${pill('De menos '+pa,'#c2410c')}${pill('No llegó '+no,'var(--no)')}${pill('Sin revisar '+(L.length-ok-no-pa))}</div></div>
+  <div style="margin-top:8px">${L.map((l,i)=>{const x=e[i],s=x?.estado,c=+l.cantidad||0;
+   return `<div class="r" style="justify-content:space-between;flex-wrap:nowrap;border-top:1px solid var(--b);padding:6px 0;font-size:14px${s=='falta'?';color:var(--no);font-weight:700':s=='parcial'?';color:#c2410c;font-weight:700':''}"><span${s=='llego'?' style="text-decoration:line-through;color:var(--m)"':''}>${fmt(c)} × ${esc(l.nombre)}</span><span style="white-space:nowrap">${s=='llego'?'Llegó':s=='falta'?'No llegó':s=='parcial'?`Llegaron ${fmt(x.recibido)} · faltan ${fmt(c-x.recibido)}`:'—'}</span></div>`}).join('')}</div></div>`).join('')
+  ||'<div class="c m">Ningún pedido controlado coincide con la búsqueda.</div>'}
 function filHist(b){HF=b.dataset.f;document.querySelectorAll('#hfil button').forEach(x=>x.classList.toggle('on',x==b));selH.clear();lh=30;cargaHist()}
 const entTag=(p,anu)=>anu?'':p.entregado?` <span class="tag" style="color:#16a34a">Entregado ✓ ${new Date(p.entregado).toLocaleDateString('es',{day:'2-digit',month:'2-digit'})}</span>`:p.unificado_en?'':' <span class="tag" style="color:var(--no)">Sin entregar</span>';
 async function cuentaPend(){const{count,error}=await sb.from('presupuestos').select('id',{count:'exact',head:true}).is('entregado',null).is('unificado_en',null).gt('total',0);$('hpend').textContent=error||!count?'':`(${count})`}
