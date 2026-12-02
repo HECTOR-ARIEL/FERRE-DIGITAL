@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEC · Preguntas sin respuesta</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --bg:#f6f3fc; --card:#fff; --txt:#2e1065; --sub:#6b7280; --ok:#16a34a; --acc:#5b21b6; --line:#e5e7eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.3rem; } p.sub { color:var(--sub); margin-top:-6px; }
+  .card { background:var(--card); border-radius:12px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:10px; }
+  input { width:100%; padding:10px; font-size:1rem; border:1px solid var(--line); border-radius:8px; margin-top:6px; }
+  button { padding:9px 12px; border:0; border-radius:8px; font-size:.9rem; cursor:pointer; margin-top:8px; }
+  .acc { background:var(--acc); color:#fff; } .ok { background:var(--ok); color:#fff; } .gris { background:#eef2f7; color:var(--txt); }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tabs button.on { background:var(--acc); color:#fff; }
+  .fecha { color:var(--sub); font-size:.8rem; }
+  .texto { font-size:1rem; margin:4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>DEC · Preguntas sin respuesta</h1>
+  <p class="sub">Lo que los clientes preguntaron y DEC no supo contestar. Pasale la respuesta a Claude para cargarla.</p>
+
+  <div class="card" id="login" hidden>
+    <label>Email</label><input id="em" type="email">
+    <label>Contraseña</label><input id="pw" type="password">
+    <button class="acc" id="entrar">Entrar</button>
+    <div id="lerr" style="color:#dc2626;margin-top:8px"></div>
+  </div>
+
+  <div id="panel" hidden>
+    <div class="tabs">
+      <button class="gris on" data-e="nueva">Nuevas</button>
+      <button class="gris" data-e="cargada">Ya cargadas</button>
+      <button class="gris" data-e="descartada">Descartadas</button>
+    </div>
+    <div id="lista"></div>
+  </div>
+</main>
+<script>
+const sb = supabase.createClient("https://bybtizgxcjjtetnwsfho.supabase.co", "sb_publishable_AZgdOFTrOfKgJqRt1q6YxQ_P_WsPKE2");
+const $ = id => document.getElementById(id);
+let estado = "nueva";
+
+async function iniciar() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { $("login").hidden = false; return; }
+  $("login").hidden = true; $("panel").hidden = false;
+  cargar();
+}
+$("entrar").onclick = async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $("em").value, password: $("pw").value });
+  if (error) { $("lerr").textContent = "No se pudo entrar."; return; }
+  iniciar();
+};
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); estado = b.dataset.e; cargar();
+});
+
+async function cargar() {
+  const { data } = await sb.from("tffy_sin_respuesta").select("*").eq("estado", estado).order("fecha", { ascending: false }).limit(200);
+  $("lista").innerHTML = "";
+  if (!data || !data.length) { $("lista").innerHTML = '<div class="card">No hay preguntas acá.</div>'; return; }
+  data.forEach(r => {
+    const c = document.createElement("div"); c.className = "card";
+    c.innerHTML = `<div class="fecha"></div><div class="texto"></div>`;
+    c.querySelector(".fecha").textContent = new Date(r.fecha).toLocaleString("es-AR");
+    c.querySelector(".texto").textContent = r.texto;
+    if (estado === "nueva") {
+      const a = document.createElement("button"); a.className = "ok"; a.textContent = "Ya la cargué";
+      const d = document.createElement("button"); d.className = "gris"; d.textContent = "Descartar"; d.style.marginLeft = "6px";
+      a.onclick = () => mover(r.id, "cargada"); d.onclick = () => mover(r.id, "descartada");
+      c.append(a, d);
+    }
+    $("lista").appendChild(c);
+  });
+}
+async function mover(id, e) { await sb.from("tffy_sin_respuesta").update({ estado: e }).eq("id", id); cargar(); }
+iniciar();
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEC · Ayuda</title>
+<style>
+  :root { --bg:#f6f3fc; --card:#fff; --txt:#2e1065; --sub:#6b7280; --acc:#5b21b6; --line:#e5e7eb; --yo:#5b21b6; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); display:flex; flex-direction:column; }
+  header { background:var(--acc); color:#fff; padding:14px 16px; display:flex; align-items:center; gap:10px; }
+  header .av { width:38px; height:38px; border-radius:50%; background:#fff; color:var(--acc); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.8rem; }
+  header b { display:block; font-size:1.05rem; } header small { opacity:.85; }
+  #chat { flex:1; overflow-y:auto; padding:16px; max-width:640px; width:100%; margin:0 auto; }
+  .msg { max-width:85%; padding:10px 13px; border-radius:14px; margin:6px 0; line-height:1.4; white-space:pre-wrap; }
+  .bot { background:var(--card); box-shadow:0 1px 2px rgba(0,0,0,.08); border-bottom-left-radius:4px; }
+  .yo { background:var(--yo); color:#fff; margin-left:auto; border-bottom-right-radius:4px; }
+  .sug { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+  .sug button { border:1px solid var(--acc); color:var(--acc); background:#fff; border-radius:999px; padding:8px 12px; font-size:.9rem; cursor:pointer; text-align:left; }
+  .wa { display:inline-block; margin-top:8px; background:#25d366; color:#fff; padding:8px 12px; border-radius:8px; text-decoration:none; font-weight:600; }
+  form { display:flex; gap:8px; padding:10px 16px 16px; max-width:640px; width:100%; margin:0 auto; }
+  input { flex:1; padding:12px; font-size:1rem; border:1px solid var(--line); border-radius:999px; }
+  form button { border:0; background:var(--acc); color:#fff; border-radius:999px; padding:0 18px; font-size:1rem; cursor:pointer; }
+</style>
+</head>
+<body>
+<header><div class="av">DEC</div><div><b>DEC</b><small>Te ayudo a usar el catálogo</small></div></header>
+<div id="chat"></div>
+<form id="f"><input id="q" placeholder="Escribí tu pregunta…" autocomplete="off"><button>Enviar</button></form>
+<script>
+const URL_SB = "https://bybtizgxcjjtetnwsfho.supabase.co";
+const KEY = "sb_publishable_AZgdOFTrOfKgJqRt1q6YxQ_P_WsPKE2";
+const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
+const chat = document.getElementById("chat");
+let FAQ = [], CFG = {};
+
+const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9ñ ]/g, " ");
+const VACIAS = new Set("el la los las un una de del y o a en que como para por me mi se lo le es al con no si mis tu su hay puedo hago hacen hace hacer quiero puede pueden saber sabe tengo usted ustedes".split(" "));
+const palabras = s => norm(s).split(/\s+/).filter(w => w.length > 2 && !VACIAS.has(w));
+const raiz = w => w.slice(0, 5);
+
+function decir(texto, quien = "bot", extra) {
+  const d = document.createElement("div");
+  d.className = "msg " + quien; d.textContent = texto;
+  if (extra) d.appendChild(extra);
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+function sugerir(lista) {
+  const c = document.createElement("div"); c.className = "sug";
+  lista.forEach(p => { const b = document.createElement("button"); b.textContent = p.pregunta; b.onclick = () => responder(p.pregunta, p); c.appendChild(b); });
+  chat.appendChild(c); chat.scrollTop = chat.scrollHeight;
+}
+function botonWA() {
+  if (!CFG.whatsapp) return null;
+  const a = document.createElement("a"); a.className = "wa"; a.target = "_blank";
+  a.href = "https://wa.me/" + CFG.whatsapp.replace(/\D/g, ""); a.textContent = "Escribir por WhatsApp";
+  const w = document.createElement("div"); w.appendChild(a); return w;
+}
+
+function buscar(texto) {
+  const q = palabras(texto).map(raiz);
+  if (!q.length) return [];
+  return FAQ.map(p => {
+    const base = new Set(palabras(p.pregunta + " " + (p.claves || "")).map(raiz));
+    const pts = q.filter(w => base.has(w)).length;
+    return { p, pts };
+  }).filter(x => x.pts > 0).sort((a, b) => b.pts - a.pts);
+}
+
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const VERBOS = /\b(pasan|pasa|pasas|pasaran|entregan|entrega|entregas|reparto|reparten|vienen|viene|venis|llegan|llega|van|vas|traen|andan|anda|salen|sale)\b/;
+
+function reparto(texto) {
+  const R = CFG.reparto; if (!R) return null;
+  const t = " " + norm(texto) + " ";
+  const hoy = new Date().getDay();
+  let dia = null, cuando = "";
+  if (/\bpasado manana\b/.test(t)) { dia = (hoy + 2) % 7; cuando = "Pasado mañana"; }
+  else if (/\bmanana\b/.test(t)) { dia = (hoy + 1) % 7; cuando = "Mañana"; }
+  else if (/\bhoy\b/.test(t)) { dia = hoy; cuando = "Hoy"; }
+  else DIAS.forEach((d, i) => { if (t.includes(" " + norm(d) + " ")) { dia = i; cuando = "El " + d; } });
+  let lugar = null;
+  Object.entries(R.alias || {}).forEach(([k, v]) => { if (!lugar && t.includes(k)) lugar = v; });
+  if (dia === null && !lugar) return null;
+  if (!VERBOS.test(t) && !(dia !== null && lugar)) return null;
+
+  const diasDe = l => Object.keys(R).filter(k => /^\d$/.test(k) && (R[k].lugares || []).includes(l)).map(k => DIAS[k]);
+  const nombre = i => (cuando.startsWith("El ") ? "" : " " + DIAS[i]);
+  if (dia !== null) {
+    const d = R[dia] || {};
+    const base = cuando + nombre(dia);
+    if (d.solo_pedidos) return `${base} solo tomamos pedidos, no hay entregas.` + (lugar ? ` A ${lugar} vamos los ${diasDe(lugar).join(" y ")}.` : "");
+    if (d.sin_entrega) return `${base} por ahora no hacemos entregas.` + (lugar ? ` A ${lugar} vamos los ${diasDe(lugar).join(" y ")}.` : "");
+    if (!(d.lugares || []).length) return null;
+    if (lugar) {
+      if (d.lugares.includes(lugar)) return `Sí, ${base.toLowerCase()} pasamos por ${lugar}.`;
+      const ds = diasDe(lugar);
+      return `${base} entregamos en ${d.lugares.join(", ")}.` + (ds.length ? ` A ${lugar} vamos los ${ds.join(" y ")}.` : "");
+    }
+    return `${base} entregamos en ${d.lugares.join(", ")}.`;
+  }
+  const ds = diasDe(lugar);
+  return ds.length ? `A ${lugar} entregamos los ${ds.join(" y ")}.` : null;
+}
+
+function responder(texto, directa) {
+  decir(texto, "yo");
+  if (directa) { decir(directa.respuesta); return; }
+  const rep = reparto(texto);
+  if (rep) { decir(rep); return; }
+  const r = buscar(texto);
+  if (r.length && (r.length === 1 || r[0].pts > r[1].pts)) {
+    decir(r[0].p.respuesta);
+    if (r.length > 1) { decir("¿Querías saber otra cosa?"); sugerir(r.slice(1, 4).map(x => x.p)); }
+  } else if (r.length) {
+    decir("¿Cuál de estas es tu pregunta?");
+    sugerir(r.slice(0, 4).map(x => x.p));
+  } else {
+    fetch(`${URL_SB}/rest/v1/rpc/tffy_guardar`, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ p_texto: texto }) }).catch(() => {});
+    decir(CFG.sin_respuesta || "Todavía no tengo esa respuesta.", "bot", botonWA());
+    decir("Estas son las preguntas más comunes:");
+    sugerir(FAQ.slice(0, 5));
+  }
+}
+
+document.getElementById("f").onsubmit = e => {
+  e.preventDefault();
+  const q = document.getElementById("q"); const t = q.value.trim();
+  if (t) { responder(t); q.value = ""; }
+};
+
+(async () => {
+  try {
+    const [a, b] = await Promise.all([
+      fetch(`${URL_SB}/rest/v1/tffy_preguntas?select=pregunta,respuesta,claves&order=orden`, { headers: H }).then(r => r.json()),
+      fetch(`${URL_SB}/rest/v1/tffy_config?select=whatsapp,sin_respuesta,reparto`, { headers: H }).then(r => r.json())
+    ]);
+    FAQ = a; CFG = b[0] || {};
+    decir("¡Hola! Soy DEC. Preguntame cómo usar el catálogo, o tocá una de estas preguntas:");
+    sugerir(FAQ.slice(0, 6));
+  } catch (e) {
+    decir("No pude conectarme. Probá de nuevo en un rato.");
+  }
+})();
+</script>
+</body>
+</html>
