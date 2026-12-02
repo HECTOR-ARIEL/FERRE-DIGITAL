@@ -34,36 +34,32 @@
   .ctl .cant button { width:42px; height:42px; padding:0; font-size:1.3rem; }
   .ctl .cant input { width:64px; text-align:center; padding:8px; font-size:1.1rem; font-weight:700; }
   .cant small { color:var(--m); }
-  .estado { display:inline-block; font-size:.8rem; font-weight:700; padding:3px 10px; border-radius:99px; margin-top:6px; }
-  .estado.ent { background:var(--ok); color:#fff; } .estado.pend { background:var(--neg); color:#fff; border:1px solid var(--a); }
-  .aviso { font-size:.88rem; color:var(--m); margin:8px 0 2px; }
-  .ver li { list-style:none; display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px solid var(--b); }
-  .ver { padding:0; margin:8px 0 0; } .ver li b { white-space:nowrap; }
-  a.btn.wa { display:block; text-align:center; margin-top:14px; padding:12px; border-radius:10px; background:#25a244; color:#fff; font-weight:700; text-decoration:none; }
-  @media(max-width:520px){header .r .s{flex-direction:column;gap:1px;padding:5px 7px;min-width:54px;font-size:18px;line-height:1.1}header .r .s .tx{display:block!important;font-size:10.5px;font-weight:600}}
 </style>
 </head>
 <body>
 <header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><h1>Controlá tu pedido</h1></div>
-<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><a class="btn s" href="index.html">🛍️<span class="tx"> Catálogo</span></a></div></header>
+<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><a class="btn s" href="index.html">Catálogo</a></div></header>
 <main class="ctl">
-  <div class="intro"><h2>Mis pedidos</h2><p class="m" style="margin:0">Poné tu teléfono y mirá lo que pediste esta semana. Cuando te lo entreguemos, tildá lo que llegó y, si falta algo, avisanos por WhatsApp desde acá.</p></div>
+  <div class="intro"><h2>¿Te llegó todo?</h2><p class="m" style="margin:0">Tildá lo que llegó completo. Si llegó de menos, poné cuántos llegaron.</p></div>
 
   <div class="c" id="form">
-    <label class="l" for="tel">Tu número de teléfono</label>
+    <label class="l" for="num">Número de presupuesto</label>
+    <input id="num" inputmode="numeric" placeholder="Ej: 140">
+    <label class="l" for="tel">Tu teléfono</label>
     <input id="tel" inputmode="tel" placeholder="El mismo que usás para pedir">
-    <button class="main" id="ver">Ver mis pedidos</button>
+    <button class="main" id="ver">Ver mi pedido</button>
     <div class="err" id="err"></div>
   </div>
 
-  <div id="pedido" hidden>
-    <a class="volver" id="volver">← Otro teléfono</a>
-    <div id="pedidos" style="margin-top:10px"></div>
+  <div class="c" id="pedido" hidden>
+    <a class="volver" id="volver">← Otro presupuesto</a>
+    <h3 id="tit" style="font-size:1.1rem;margin:10px 0 0"></h3>
+    <div class="resumen" id="res"></div>
+    <div id="lista"></div>
   </div>
 </main>
-<script src="config.js"></script>
 <script>
-const URL_SB ="https://bybtizgxcjjtetnwsfho.supabase.co";
+const URL_SB = "https://bybtizgxcjjtetnwsfho.supabase.co";
 const KEY = "sb_publishable_AZgdOFTrOfKgJqRt1q6YxQ_P_WsPKE2";
 const $ = id => document.getElementById(id);
 let num, tel, datos;
@@ -80,92 +76,77 @@ async function rpc(fn, body) {
 
 async function cargar() {
   $("err").textContent = "";
+  num = parseInt($("num").value.replace(/\D/g, ""), 10);
   tel = $("tel").value.trim();
-  if (tel.replace(/\D/g, "").length < 8) { $("err").textContent = "Escribí tu número de teléfono completo."; return; }
-  try { datos = await rpc("control_mis_pedidos", { p_tel: tel }); }
-  catch (e) { $("err").textContent = "No pudimos conectar. Probá de nuevo."; return; }
-  if (!datos || !datos.pedidos || !datos.pedidos.length) { $("err").textContent = "Ese número no es correcto o todavía no tiene pedidos."; return; }
+  if (!num || !tel) { $("err").textContent = "Completá el número de presupuesto y tu teléfono."; return; }
+  try {
+    datos = await rpc("control_consultar", { p_num: num, p_tel: tel });
+  } catch (e) { $("err").textContent = "No pudimos conectar. Probá de nuevo."; return; }
+  if (!datos) { $("err").textContent = "No encontramos ese presupuesto con ese teléfono."; return; }
   try { localStorage.setItem("ctrl_tel", tel); } catch (e) {}
   $("form").hidden = true; $("pedido").hidden = false;
   pintar();
 }
 
 function pintar() {
-  $("pedidos").innerHTML = "";
-  datos.pedidos.forEach(ped => {
-    const c = document.createElement("div"); c.className = "c";
-    const f = new Date(ped.fecha).toLocaleDateString("es-AR");
-    c.innerHTML = `<h3 style="font-size:1.1rem;margin:0">Pedido N° ${ped.numero} · ${f}</h3>`;
-    if (!ped.entregado) {
-      c.innerHTML += `<span class="estado pend">Todavía no se entregó</span>
-        <p class="aviso">Cuando te lo entreguemos vas a poder tildar lo que llegó.</p><ul class="ver"></ul>`;
-      const ul = c.querySelector("ul");
-      ped.lineas.forEach(l => { const li = document.createElement("li"); li.innerHTML = "<span></span><b></b>";
-        li.children[0].textContent = l.nombre; li.children[1].textContent = `× ${l.cantidad}`; ul.appendChild(li); });
-      $("pedidos").appendChild(c); return;
+  const f = new Date(datos.fecha).toLocaleDateString("es-AR");
+  $("tit").textContent = `Presupuesto N° ${datos.numero} · ${f}`;
+  const L = datos.lineas;
+  const ok = L.filter(l => l.estado === "llego").length;
+  const no = L.filter(l => l.estado === "falta").length;
+  const pa = L.filter(l => l.estado === "parcial").length;
+  $("res").innerHTML = `<span class="pill ok">Llegó todo: ${ok}</span><span class="pill warn">Llegó de menos: ${pa}</span><span class="pill bad">No llegó: ${no}</span><span class="pill">Sin revisar: ${L.length - ok - no - pa}</span>`;
+  $("lista").innerHTML = "";
+  L.forEach(l => {
+    const d = document.createElement("div");
+    d.className = "item " + (l.estado || "");
+    d.innerHTML = `<label class="fila"><input type="checkbox" class="tilde"><span class="nom"><b></b><small></small></span></label>
+      <a class="menos-link">No llegó todo</a>`;
+    const chk = d.querySelector(".tilde");
+    chk.checked = l.estado === "llego";
+    d.querySelector("b").textContent = l.nombre;
+    const sm = d.querySelector("small");
+    if (l.estado === "parcial") sm.textContent = `Pediste ${l.cantidad} · llegaron ${l.recibido} · faltan ${l.cantidad - l.recibido}`;
+    else if (l.estado === "falta") sm.textContent = `Pediste ${l.cantidad} · no llegó ninguno`;
+    else sm.textContent = `Pediste ${l.cantidad}`;
+    chk.onchange = () => chk.checked ? guardar(l, "llego") : guardar(l, null);
+    const link = d.querySelector(".menos-link");
+    const abierto = l.estado === "parcial" || l.estado === "falta" || l.abierto;
+    link.hidden = abierto || l.estado === "llego";
+    link.onclick = () => { l.abierto = true; pintar(); };
+    if (abierto) {
+      const c = document.createElement("div"); c.className = "cant";
+      const v0 = l.estado === "parcial" || l.estado === "falta" ? l.recibido : "";
+      c.innerHTML = `<span class="t">¿Cuántos llegaron?<br><small>de ${l.cantidad}</small></span>
+        <button>−</button><input inputmode="numeric" placeholder="?"><button>+</button>`;
+      const inp = c.querySelector("input"); inp.value = v0;
+      const [menos, mas] = c.querySelectorAll("button");
+      const fijar = v => { v = Math.max(0, Math.min(l.cantidad, Math.round(+v || 0))); l.abierto = false; guardar(l, "parcial", v); };
+      menos.onclick = () => fijar((inp.value === "" ? l.cantidad : +inp.value) - 1);
+      mas.onclick = () => fijar((inp.value === "" ? 0 : +inp.value) + 1);
+      inp.onchange = () => fijar(inp.value);
+      d.appendChild(c);
     }
-    const L = ped.lineas;
-    const ok = L.filter(l => l.estado === "llego").length, no = L.filter(l => l.estado === "falta").length, pa = L.filter(l => l.estado === "parcial").length;
-    c.innerHTML += `<span class="estado ent">Entregado · controlalo</span>
-      <div class="resumen"><span class="pill ok">Llegó todo: ${ok}</span><span class="pill warn">Llegó de menos: ${pa}</span><span class="pill bad">No llegó: ${no}</span><span class="pill">Sin revisar: ${L.length - ok - no - pa}</span></div><div class="lst"></div>`;
-    const lista = c.querySelector(".lst");
-    L.forEach(l => {
-      const d = document.createElement("div");
-      d.className = "item " + (l.estado || "");
-      d.innerHTML = `<label class="fila"><input type="checkbox" class="tilde"><span class="nom"><b></b><small></small></span></label><a class="menos-link">No llegó todo</a>`;
-      const chk = d.querySelector(".tilde"); chk.checked = l.estado === "llego";
-      d.querySelector("b").textContent = l.nombre;
-      const sm = d.querySelector("small");
-      sm.textContent = l.estado === "parcial" ? `Pediste ${l.cantidad} · llegaron ${l.recibido} · faltan ${l.cantidad - l.recibido}`
-        : l.estado === "falta" ? `Pediste ${l.cantidad} · no llegó ninguno` : `Pediste ${l.cantidad}`;
-      chk.onchange = () => chk.checked ? guardar(l, "llego", null, ped) : guardar(l, null, null, ped);
-      const link = d.querySelector(".menos-link");
-      const abierto = l.estado === "parcial" || l.estado === "falta" || l.abierto;
-      link.hidden = abierto || l.estado === "llego";
-      link.onclick = () => { l.abierto = true; pintar(); };
-      if (abierto) {
-        const k = document.createElement("div"); k.className = "cant";
-        k.innerHTML = `<span class="t">¿Cuántos llegaron?<br><small>de ${l.cantidad}</small></span><button>−</button><input inputmode="numeric" placeholder="?"><button>+</button>`;
-        const inp = k.querySelector("input"); inp.value = l.estado === "parcial" || l.estado === "falta" ? l.recibido : "";
-        const [menos, mas] = k.querySelectorAll("button");
-        const fijar = v => { v = Math.max(0, Math.min(l.cantidad, Math.round(+v || 0))); l.abierto = false; guardar(l, "parcial", v, ped); };
-        menos.onclick = () => fijar((inp.value === "" ? l.cantidad : +inp.value) - 1);
-        mas.onclick = () => fijar((inp.value === "" ? 0 : +inp.value) + 1);
-        inp.onchange = () => fijar(inp.value);
-        d.appendChild(k);
-      }
-      lista.appendChild(d);
-    });
-    // Si algo no llegó o llegó de menos: botón para avisarle a Héctor por WhatsApp con la lista de lo que falta
-    const fal = L.filter(l => l.estado === "falta" || l.estado === "parcial");
-    if (fal.length) {
-      const txt = `Hola Héctor, ya controlé mi pedido N° ${ped.numero} del ${f}.\nNo me llegó:\n` +
-        fal.map(l => l.estado === "falta" ? `• ${l.nombre}: pedí ${l.cantidad}, no llegó ninguno`
-          : `• ${l.nombre}: pedí ${l.cantidad}, llegaron ${l.recibido} (faltan ${l.cantidad - l.recibido})`).join("\n");
-      const a = document.createElement("a");
-      a.className = "btn wa"; a.target = "_blank"; a.rel = "noopener";
-      a.href = `https://wa.me/${(window.CFG && CFG.WHATSAPP) || "5493516522035"}?text=${encodeURIComponent(txt)}`;
-      a.textContent = `Avisar por WhatsApp lo que no llegó (${fal.length})`;
-      c.appendChild(a);
-    }
-    $("pedidos").appendChild(c);
+    $("lista").appendChild(d);
   });
 }
 
-async function guardar(l, estado, v, ped) {
+async function guardar(l, estado, v) {
   const antes = [l.estado, l.recibido];
   if (estado === "parcial") { l.recibido = v; l.estado = v === 0 ? "falta" : v >= l.cantidad ? "llego" : "parcial"; }
   else { l.estado = estado; l.recibido = estado === "llego" ? l.cantidad : null; }
   pintar();
   try {
-    const ok = await rpc("control_marcar", { p_num: ped.numero, p_tel: tel, p_idx: l.idx, p_estado: estado, p_recibido: estado === "parcial" ? v : null });
+    const ok = await rpc("control_marcar", { p_num: num, p_tel: tel, p_idx: l.idx, p_estado: estado, p_recibido: estado === "parcial" ? v : null });
     if (!ok) throw 0;
   } catch (e) { [l.estado, l.recibido] = antes; pintar(); alert("No se pudo guardar. Probá de nuevo."); }
 }
 
 $("ver").onclick = cargar;
-$("volver").onclick = () => { $("pedido").hidden = true; $("form").hidden = false; };
+$("volver").onclick = () => { $("pedido").hidden = true; $("form").hidden = false; $("num").value = ""; };
 try { $("tel").value = localStorage.getItem("ctrl_tel") || ""; } catch (e) {}
+const q = new URLSearchParams(location.search).get("n");
+if (q) $("num").value = q;
 </script>
 </body>
 </html>
