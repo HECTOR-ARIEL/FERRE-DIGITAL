@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controlá tu pedido</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --txt:#1d2330; --sub:#6b7280; --ok:#16a34a; --bad:#dc2626; --acc:#1f6feb; --line:#e5e7eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  p.sub { color:var(--sub); margin:0 0 16px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
+  label { display:block; font-size:.9rem; color:var(--sub); margin:8px 0 4px; }
+  input { width:100%; padding:12px; font-size:1rem; border:1px solid var(--line); border-radius:8px; }
+  button.main { width:100%; margin-top:14px; padding:12px; font-size:1rem; border:0; border-radius:8px; background:var(--acc); color:#fff; cursor:pointer; }
+  .err { color:var(--bad); margin-top:10px; }
+  .resumen { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 4px; font-size:.9rem; }
+  .pill { padding:4px 10px; border-radius:999px; background:#eef2f7; }
+  .item { display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+  .item:first-child { border-top:0; }
+  .nom { flex:1; }
+  .nom small { color:var(--sub); display:block; }
+  .item.llego .nom b { text-decoration:line-through; color:var(--sub); }
+  .btns { display:flex; gap:6px; }
+  .btns button { border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 10px; font-size:.85rem; cursor:pointer; }
+  .btns button.on.ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .btns button.on.bad { background:var(--bad); color:#fff; border-color:var(--bad); }
+  a.volver { color:var(--acc); font-size:.9rem; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Controlá tu pedido</h1>
+  <p class="sub">Marcá qué mercadería te llegó y qué no.</p>
+
+  <div class="card" id="form">
+    <label for="num">Número de presupuesto</label>
+    <input id="num" inputmode="numeric" placeholder="Ej: 140">
+    <label for="tel">Tu teléfono</label>
+    <input id="tel" inputmode="tel" placeholder="El mismo que usás para pedir">
+    <button class="main" id="ver">Ver mi pedido</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card" id="pedido" hidden>
+    <a class="volver" id="volver">← Otro presupuesto</a>
+    <h2 id="tit" style="font-size:1.1rem;margin:10px 0 0"></h2>
+    <div class="resumen" id="res"></div>
+    <div id="lista"></div>
+  </div>
+</main>
+<script>
+const URL_SB = "https://bybtizgxcjjtetnwsfho.supabase.co";
+const KEY = "sb_publishable_AZgdOFTrOfKgJqRt1q6YxQ_P_WsPKE2";
+const $ = id => document.getElementById(id);
+let num, tel, datos;
+
+async function rpc(fn, body) {
+  const r = await fetch(`${URL_SB}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function cargar() {
+  $("err").textContent = "";
+  num = parseInt($("num").value.replace(/\D/g, ""), 10);
+  tel = $("tel").value.trim();
+  if (!num || !tel) { $("err").textContent = "Completá el número de presupuesto y tu teléfono."; return; }
+  try {
+    datos = await rpc("control_consultar", { p_num: num, p_tel: tel });
+  } catch (e) { $("err").textContent = "No pudimos conectar. Probá de nuevo."; return; }
+  if (!datos) { $("err").textContent = "No encontramos ese presupuesto con ese teléfono."; return; }
+  try { localStorage.setItem("ctrl_tel", tel); } catch (e) {}
+  $("form").hidden = true; $("pedido").hidden = false;
+  pintar();
+}
+
+function pintar() {
+  const f = new Date(datos.fecha).toLocaleDateString("es-AR");
+  $("tit").textContent = `Presupuesto N° ${datos.numero} · ${f}`;
+  const L = datos.lineas;
+  const ok = L.filter(l => l.estado === "llego").length;
+  const no = L.filter(l => l.estado === "falta").length;
+  $("res").innerHTML = `<span class="pill">Llegó: ${ok}</span><span class="pill">No llegó: ${no}</span><span class="pill">Sin revisar: ${L.length - ok - no}</span>`;
+  $("lista").innerHTML = "";
+  L.forEach(l => {
+    const d = document.createElement("div");
+    d.className = "item" + (l.estado === "llego" ? " llego" : "");
+    d.innerHTML = `<div class="nom"><b></b><small></small></div>
+      <div class="btns"><button class="ok ${l.estado === "llego" ? "on" : ""}">Llegó</button>
+      <button class="bad ${l.estado === "falta" ? "on" : ""}">No llegó</button></div>`;
+    d.querySelector("b").textContent = l.nombre;
+    d.querySelector("small").textContent = `Cantidad: ${l.cantidad}`;
+    const [bOk, bNo] = d.querySelectorAll("button");
+    bOk.onclick = () => marcar(l, "llego");
+    bNo.onclick = () => marcar(l, "falta");
+    $("lista").appendChild(d);
+  });
+}
+
+async function marcar(l, estado) {
+  const nuevo = l.estado === estado ? null : estado;
+  const antes = l.estado;
+  l.estado = nuevo; pintar();
+  try {
+    const ok = await rpc("control_marcar", { p_num: num, p_tel: tel, p_idx: l.idx, p_estado: nuevo });
+    if (!ok) throw 0;
+  } catch (e) { l.estado = antes; pintar(); alert("No se pudo guardar. Probá de nuevo."); }
+}
+
+$("ver").onclick = cargar;
+$("volver").onclick = () => { $("pedido").hidden = true; $("form").hidden = false; $("num").value = ""; };
+try { $("tel").value = localStorage.getItem("ctrl_tel") || ""; } catch (e) {}
+const q = new URLSearchParams(location.search).get("n");
+if (q) $("num").value = q;
+</script>
+</body>
+</html>

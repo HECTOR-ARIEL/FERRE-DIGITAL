@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de pedidos</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --txt:#1d2330; --sub:#6b7280; --ok:#16a34a; --bad:#dc2626; --acc:#1f6feb; --line:#e5e7eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:14px; }
+  input { width:100%; padding:10px; font-size:1rem; border:1px solid var(--line); border-radius:8px; margin-top:6px; }
+  button { padding:10px 14px; border:0; border-radius:8px; background:var(--acc); color:#fff; font-size:1rem; margin-top:10px; cursor:pointer; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .pill { padding:3px 9px; border-radius:999px; font-size:.8rem; background:#eef2f7; margin-left:4px; }
+  .pill.bad { background:#fde2e2; color:var(--bad); }
+  .pill.ok { background:#dcfce7; color:var(--ok); }
+  ul { list-style:none; padding:0; margin:10px 0 0; }
+  li { padding:6px 0; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
+  li.falta { color:var(--bad); font-weight:600; }
+  li.llego span:first-child { text-decoration:line-through; color:var(--sub); }
+  .sub { color:var(--sub); font-size:.85rem; }
+  label { font-size:.9rem; color:var(--sub); }
+</style>
+</head>
+<body>
+<main>
+  <h1 style="font-size:1.4rem">Control de pedidos de clientes</h1>
+
+  <div class="card" id="login" hidden>
+    <label>Email</label><input id="em" type="email">
+    <label>Contraseña</label><input id="pw" type="password">
+    <button id="entrar">Entrar</button>
+    <div id="lerr" style="color:var(--bad);margin-top:8px"></div>
+  </div>
+
+  <div id="panel" hidden>
+    <label><input type="checkbox" id="soloFalta" style="width:auto"> Mostrar solo los que tienen mercadería que no llegó</label>
+    <div id="lista" style="margin-top:12px"></div>
+  </div>
+</main>
+<script>
+const sb = supabase.createClient("https://bybtizgxcjjtetnwsfho.supabase.co", "sb_publishable_AZgdOFTrOfKgJqRt1q6YxQ_P_WsPKE2");
+const $ = id => document.getElementById(id);
+let grupos = [];
+
+async function iniciar() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { $("login").hidden = false; return; }
+  $("login").hidden = true; $("panel").hidden = false;
+  await cargar();
+}
+
+$("entrar").onclick = async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $("em").value, password: $("pw").value });
+  if (error) { $("lerr").textContent = "No se pudo entrar."; return; }
+  iniciar();
+};
+
+async function cargar() {
+  const { data: marcas } = await sb.from("control_pedido").select("presupuesto_id, idx, estado, actualizado").order("actualizado", { ascending: false });
+  const ids = [...new Set((marcas || []).map(m => m.presupuesto_id))];
+  if (!ids.length) { $("lista").innerHTML = '<div class="card">Todavía ningún cliente controló su pedido.</div>'; return; }
+  const { data: pres } = await sb.from("presupuestos").select("id, fecha, cliente, lineas").in("id", ids);
+  grupos = ids.map(id => {
+    const p = pres.find(x => x.id === id);
+    const m = marcas.filter(x => x.presupuesto_id === id);
+    return { p, m, ultima: m[0].actualizado };
+  }).filter(g => g.p);
+  pintar();
+}
+
+function pintar() {
+  const solo = $("soloFalta").checked;
+  $("lista").innerHTML = "";
+  grupos.forEach(({ p, m, ultima }) => {
+    const est = {}; m.forEach(x => est[x.idx] = x.estado);
+    const L = p.lineas || [];
+    const ok = L.filter((_, i) => est[i] === "llego").length;
+    const no = L.filter((_, i) => est[i] === "falta").length;
+    if (solo && !no) return;
+    const c = document.createElement("div"); c.className = "card";
+    c.innerHTML = `<div class="top"><div><b></b><div class="sub"></div></div>
+      <div><span class="pill ok">Llegó ${ok}</span><span class="pill bad">No llegó ${no}</span><span class="pill">Sin revisar ${L.length - ok - no}</span></div></div><ul></ul>`;
+    c.querySelector("b").textContent = `N° ${p.id} · ${p.cliente || ""}`;
+    c.querySelector(".sub").textContent = `Presupuesto del ${new Date(p.fecha).toLocaleDateString("es-AR")} · último cambio ${new Date(ultima).toLocaleString("es-AR")}`;
+    const ul = c.querySelector("ul");
+    L.forEach((l, i) => {
+      const li = document.createElement("li");
+      li.className = est[i] || "";
+      li.innerHTML = "<span></span><span></span>";
+      li.children[0].textContent = `${l.nombre} × ${l.cantidad}`;
+      li.children[1].textContent = est[i] === "llego" ? "Llegó" : est[i] === "falta" ? "No llegó" : "—";
+      ul.appendChild(li);
+    });
+    $("lista").appendChild(c);
+  });
+}
+
+$("soloFalta").onchange = pintar;
+iniciar();
+</script>
+</body>
+</html>
