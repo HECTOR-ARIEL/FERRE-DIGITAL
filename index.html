@@ -11,7 +11,8 @@
 @media(max-width:520px){.top{margin:-12px -34px 0 -12px;padding:10px 34px 10px 12px}.top .m{font-size:12px}.bus{min-width:0}}
 /* carrito: botón en la cabecera, controles en cada tarjeta y ventana con el pedido */
 #car{position:relative}#car .nb{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--a);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
-@media(max-width:520px){#car .tx{display:none}}
+/* Botones de la cabecera con dibujito y nombre, para que se entienda qué es cada uno */
+@media(max-width:520px){header .r .s{flex-direction:column;gap:1px;padding:5px 7px;min-width:54px;font-size:18px;line-height:1.1}header .r .s .tx{display:block!important;font-size:10.5px;font-weight:600;letter-spacing:.01em}#car .nb{position:absolute;top:-6px;right:-6px}}
 .mn{align-self:flex-start;font-size:12px;font-weight:700;color:var(--a);border:1px solid currentColor;border-radius:99px;padding:1px 8px}
 .add{margin-top:6px}.add .agr{width:100%;padding:8px}
 .step{display:flex;align-items:center;gap:4px}.step button{width:36px;height:36px;padding:0;flex:none;font-size:20px;line-height:1}
@@ -74,7 +75,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--m)}
 @media(max-width:520px){#inf .tx{display:none}}
 </style></head><body>
 <header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><h1 id="tit">Catálogo</h1></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
-<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="inf" class="s" onclick="abrirInfo()" title="Horario, días de entrega, dirección y formas de pago">ℹ️<span class="tx"> Info</span></button><button id="car" class="s" onclick="abrirCarrito()" title="Ver el carrito y pedir presupuesto">🛒<span class="tx"> Carrito</span><span class="nb" id="nb" hidden>0</span></button><a class="btn s" href="admin.html">Administrar</a></div></header>
+<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="inf" class="s" onclick="abrirInfo()" title="Horario, días de entrega, dirección y formas de pago">ℹ️<span class="tx"> Info</span></button><a id="ctl" class="btn s" href="control.html" title="Mirá tus pedidos y controlá lo que te llegó">📋<span class="tx"> Mi pedido</span></a><button id="car" class="s" onclick="abrirCarrito()" title="Ver el carrito y pedir presupuesto">🛒<span class="tx"> Carrito</span><span class="nb" id="nb" hidden>0</span></button><a class="btn s" href="admin.html">⚙️<span class="tx"> Administrar</span></a></div></header>
 <main class="con-abc"><nav class="abc" id="abc" aria-label="Índice alfabético"></nav>
 <div class="top"><div class="bus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
  <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nombre o código" aria-label="Buscar productos" oninput="busca()" onkeydown="if(event.key=='Enter')this.blur()">

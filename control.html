@@ -4,51 +4,60 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Controlá tu pedido</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
 <style>
-  :root { --bg:#f5f6f8; --card:#fff; --txt:#1d2330; --sub:#6b7280; --ok:#16a34a; --bad:#dc2626; --acc:#1f6feb; --line:#e5e7eb; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
-  main { max-width:640px; margin:0 auto; padding:16px; }
-  h1 { font-size:1.4rem; margin:8px 0 4px; }
-  p.sub { color:var(--sub); margin:0 0 16px; }
-  .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
-  label { display:block; font-size:.9rem; color:var(--sub); margin:8px 0 4px; }
-  input { width:100%; padding:12px; font-size:1rem; border:1px solid var(--line); border-radius:8px; }
-  button.main { width:100%; margin-top:14px; padding:12px; font-size:1rem; border:0; border-radius:8px; background:var(--acc); color:#fff; cursor:pointer; }
-  .err { color:var(--bad); margin-top:10px; }
-  .resumen { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 4px; font-size:.9rem; }
-  .pill { padding:4px 10px; border-radius:999px; background:#eef2f7; }
-  .item { display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+  /* Usa los colores del catálogo (estilos.css): negro, rojo y modo claro/oscuro */
+  :root { --ok:#16a34a; --warn:#c2410c; --warn-bg:rgba(234,88,12,.10); --warn-b:rgba(234,88,12,.35); }
+  main.ctl { max-width:640px; }
+  .intro { margin:4px 0 14px; }
+  .intro h2 { font-size:1.3rem; margin:0 0 2px; }
+  .ctl .c { margin-bottom:14px; }
+  .ctl label.l { display:block; font-size:.9rem; color:var(--m); margin:10px 0 4px; }
+  button.main { width:100%; margin-top:16px; padding:12px; font-size:1rem; font-weight:600; }
+  .err { color:var(--no); margin-top:10px; }
+  .resumen { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 4px; font-size:.88rem; }
+  .pill { padding:3px 10px; border-radius:999px; background:var(--bg); border:1px solid var(--b); }
+  .pill.ok { color:var(--ok); border-color:currentColor; } .pill.warn { color:var(--warn); border-color:currentColor; } .pill.bad { color:var(--no); border-color:currentColor; }
+  .item { padding:12px 0; border-top:1px solid var(--b); }
   .item:first-child { border-top:0; }
+  .fila { display:flex; align-items:center; gap:12px; margin:0; font-size:1rem; cursor:pointer; }
+  .ctl input.tilde { width:28px; height:28px; flex:none; padding:0; accent-color:var(--ok); }
   .nom { flex:1; }
-  .nom small { color:var(--sub); display:block; }
-  .item.llego .nom b { text-decoration:line-through; color:var(--sub); }
-  .btns { display:flex; gap:6px; }
-  .btns button { border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 10px; font-size:.85rem; cursor:pointer; }
-  .btns button.on.ok { background:var(--ok); color:#fff; border-color:var(--ok); }
-  .btns button.on.bad { background:var(--bad); color:#fff; border-color:var(--bad); }
-  a.volver { color:var(--acc); font-size:.9rem; cursor:pointer; }
+  .nom small { color:var(--m); display:block; }
+  .item.llego .nom b { text-decoration:line-through; color:var(--m); }
+  .item.parcial .nom b, .item.parcial .nom small { color:var(--warn); }
+  .item.falta .nom b, .item.falta .nom small { color:var(--no); }
+  .menos-link, a.volver { display:inline-block; color:var(--a); font-size:.9rem; cursor:pointer; text-decoration:underline; }
+  .menos-link { margin:6px 0 0 40px; }
+  .cant { margin:8px 0 0 40px; display:flex; align-items:center; gap:8px; background:var(--warn-bg); border:1px solid var(--warn-b); border-radius:10px; padding:10px; font-size:.95rem; }
+  .cant span.t { flex:1; }
+  .ctl .cant button { width:42px; height:42px; padding:0; font-size:1.3rem; }
+  .ctl .cant input { width:64px; text-align:center; padding:8px; font-size:1.1rem; font-weight:700; }
+  .cant small { color:var(--m); }
+  .estado { display:inline-block; font-size:.8rem; font-weight:700; padding:3px 10px; border-radius:99px; margin-top:6px; }
+  .estado.ent { background:var(--ok); color:#fff; } .estado.pend { background:var(--neg); color:#fff; border:1px solid var(--a); }
+  .aviso { font-size:.88rem; color:var(--m); margin:8px 0 2px; }
+  .ver li { list-style:none; display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px solid var(--b); }
+  .ver { padding:0; margin:8px 0 0; } .ver li b { white-space:nowrap; }
+  @media(max-width:520px){header .r .s{flex-direction:column;gap:1px;padding:5px 7px;min-width:54px;font-size:18px;line-height:1.1}header .r .s .tx{display:block!important;font-size:10.5px;font-weight:600}}
 </style>
 </head>
 <body>
-<main>
-  <h1>Controlá tu pedido</h1>
-  <p class="sub">Marcá qué mercadería te llegó y qué no.</p>
+<header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><h1>Controlá tu pedido</h1></div>
+<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><a class="btn s" href="index.html">🛍️<span class="tx"> Catálogo</span></a></div></header>
+<main class="ctl">
+  <div class="intro"><h2>Mis pedidos</h2><p class="m" style="margin:0">Poné tu teléfono y mirá lo que pediste. Cuando te lo entreguemos, tildá lo que llegó.</p></div>
 
-  <div class="card" id="form">
-    <label for="num">Número de presupuesto</label>
-    <input id="num" inputmode="numeric" placeholder="Ej: 140">
-    <label for="tel">Tu teléfono</label>
+  <div class="c" id="form">
+    <label class="l" for="tel">Tu número de teléfono</label>
     <input id="tel" inputmode="tel" placeholder="El mismo que usás para pedir">
-    <button class="main" id="ver">Ver mi pedido</button>
+    <button class="main" id="ver">Ver mis pedidos</button>
     <div class="err" id="err"></div>
   </div>
 
-  <div class="card" id="pedido" hidden>
-    <a class="volver" id="volver">← Otro presupuesto</a>
-    <h2 id="tit" style="font-size:1.1rem;margin:10px 0 0"></h2>
-    <div class="resumen" id="res"></div>
-    <div id="lista"></div>
+  <div id="pedido" hidden>
+    <a class="volver" id="volver">← Otro teléfono</a>
+    <div id="pedidos" style="margin-top:10px"></div>
   </div>
 </main>
 <script>
@@ -69,56 +78,80 @@ async function rpc(fn, body) {
 
 async function cargar() {
   $("err").textContent = "";
-  num = parseInt($("num").value.replace(/\D/g, ""), 10);
   tel = $("tel").value.trim();
-  if (!num || !tel) { $("err").textContent = "Completá el número de presupuesto y tu teléfono."; return; }
-  try {
-    datos = await rpc("control_consultar", { p_num: num, p_tel: tel });
-  } catch (e) { $("err").textContent = "No pudimos conectar. Probá de nuevo."; return; }
-  if (!datos) { $("err").textContent = "No encontramos ese presupuesto con ese teléfono."; return; }
+  if (tel.replace(/\D/g, "").length < 8) { $("err").textContent = "Escribí tu número de teléfono completo."; return; }
+  try { datos = await rpc("control_mis_pedidos", { p_tel: tel }); }
+  catch (e) { $("err").textContent = "No pudimos conectar. Probá de nuevo."; return; }
+  if (!datos || !datos.pedidos || !datos.pedidos.length) { $("err").textContent = "Ese número no es correcto o todavía no tiene pedidos."; return; }
   try { localStorage.setItem("ctrl_tel", tel); } catch (e) {}
   $("form").hidden = true; $("pedido").hidden = false;
   pintar();
 }
 
 function pintar() {
-  const f = new Date(datos.fecha).toLocaleDateString("es-AR");
-  $("tit").textContent = `Presupuesto N° ${datos.numero} · ${f}`;
-  const L = datos.lineas;
-  const ok = L.filter(l => l.estado === "llego").length;
-  const no = L.filter(l => l.estado === "falta").length;
-  $("res").innerHTML = `<span class="pill">Llegó: ${ok}</span><span class="pill">No llegó: ${no}</span><span class="pill">Sin revisar: ${L.length - ok - no}</span>`;
-  $("lista").innerHTML = "";
-  L.forEach(l => {
-    const d = document.createElement("div");
-    d.className = "item" + (l.estado === "llego" ? " llego" : "");
-    d.innerHTML = `<div class="nom"><b></b><small></small></div>
-      <div class="btns"><button class="ok ${l.estado === "llego" ? "on" : ""}">Llegó</button>
-      <button class="bad ${l.estado === "falta" ? "on" : ""}">No llegó</button></div>`;
-    d.querySelector("b").textContent = l.nombre;
-    d.querySelector("small").textContent = `Cantidad: ${l.cantidad}`;
-    const [bOk, bNo] = d.querySelectorAll("button");
-    bOk.onclick = () => marcar(l, "llego");
-    bNo.onclick = () => marcar(l, "falta");
-    $("lista").appendChild(d);
+  $("pedidos").innerHTML = "";
+  datos.pedidos.forEach(ped => {
+    const c = document.createElement("div"); c.className = "c";
+    const f = new Date(ped.fecha).toLocaleDateString("es-AR");
+    c.innerHTML = `<h3 style="font-size:1.1rem;margin:0">Pedido N° ${ped.numero} · ${f}</h3>`;
+    if (!ped.entregado) {
+      c.innerHTML += `<span class="estado pend">Todavía no se entregó</span>
+        <p class="aviso">Cuando te lo entreguemos vas a poder tildar lo que llegó.</p><ul class="ver"></ul>`;
+      const ul = c.querySelector("ul");
+      ped.lineas.forEach(l => { const li = document.createElement("li"); li.innerHTML = "<span></span><b></b>";
+        li.children[0].textContent = l.nombre; li.children[1].textContent = `× ${l.cantidad}`; ul.appendChild(li); });
+      $("pedidos").appendChild(c); return;
+    }
+    const L = ped.lineas;
+    const ok = L.filter(l => l.estado === "llego").length, no = L.filter(l => l.estado === "falta").length, pa = L.filter(l => l.estado === "parcial").length;
+    c.innerHTML += `<span class="estado ent">Entregado · controlalo</span>
+      <div class="resumen"><span class="pill ok">Llegó todo: ${ok}</span><span class="pill warn">Llegó de menos: ${pa}</span><span class="pill bad">No llegó: ${no}</span><span class="pill">Sin revisar: ${L.length - ok - no - pa}</span></div><div class="lst"></div>`;
+    const lista = c.querySelector(".lst");
+    L.forEach(l => {
+      const d = document.createElement("div");
+      d.className = "item " + (l.estado || "");
+      d.innerHTML = `<label class="fila"><input type="checkbox" class="tilde"><span class="nom"><b></b><small></small></span></label><a class="menos-link">No llegó todo</a>`;
+      const chk = d.querySelector(".tilde"); chk.checked = l.estado === "llego";
+      d.querySelector("b").textContent = l.nombre;
+      const sm = d.querySelector("small");
+      sm.textContent = l.estado === "parcial" ? `Pediste ${l.cantidad} · llegaron ${l.recibido} · faltan ${l.cantidad - l.recibido}`
+        : l.estado === "falta" ? `Pediste ${l.cantidad} · no llegó ninguno` : `Pediste ${l.cantidad}`;
+      chk.onchange = () => chk.checked ? guardar(l, "llego", null, ped) : guardar(l, null, null, ped);
+      const link = d.querySelector(".menos-link");
+      const abierto = l.estado === "parcial" || l.estado === "falta" || l.abierto;
+      link.hidden = abierto || l.estado === "llego";
+      link.onclick = () => { l.abierto = true; pintar(); };
+      if (abierto) {
+        const k = document.createElement("div"); k.className = "cant";
+        k.innerHTML = `<span class="t">¿Cuántos llegaron?<br><small>de ${l.cantidad}</small></span><button>−</button><input inputmode="numeric" placeholder="?"><button>+</button>`;
+        const inp = k.querySelector("input"); inp.value = l.estado === "parcial" || l.estado === "falta" ? l.recibido : "";
+        const [menos, mas] = k.querySelectorAll("button");
+        const fijar = v => { v = Math.max(0, Math.min(l.cantidad, Math.round(+v || 0))); l.abierto = false; guardar(l, "parcial", v, ped); };
+        menos.onclick = () => fijar((inp.value === "" ? l.cantidad : +inp.value) - 1);
+        mas.onclick = () => fijar((inp.value === "" ? 0 : +inp.value) + 1);
+        inp.onchange = () => fijar(inp.value);
+        d.appendChild(k);
+      }
+      lista.appendChild(d);
+    });
+    $("pedidos").appendChild(c);
   });
 }
 
-async function marcar(l, estado) {
-  const nuevo = l.estado === estado ? null : estado;
-  const antes = l.estado;
-  l.estado = nuevo; pintar();
+async function guardar(l, estado, v, ped) {
+  const antes = [l.estado, l.recibido];
+  if (estado === "parcial") { l.recibido = v; l.estado = v === 0 ? "falta" : v >= l.cantidad ? "llego" : "parcial"; }
+  else { l.estado = estado; l.recibido = estado === "llego" ? l.cantidad : null; }
+  pintar();
   try {
-    const ok = await rpc("control_marcar", { p_num: num, p_tel: tel, p_idx: l.idx, p_estado: nuevo });
+    const ok = await rpc("control_marcar", { p_num: ped.numero, p_tel: tel, p_idx: l.idx, p_estado: estado, p_recibido: estado === "parcial" ? v : null });
     if (!ok) throw 0;
-  } catch (e) { l.estado = antes; pintar(); alert("No se pudo guardar. Probá de nuevo."); }
+  } catch (e) { [l.estado, l.recibido] = antes; pintar(); alert("No se pudo guardar. Probá de nuevo."); }
 }
 
 $("ver").onclick = cargar;
-$("volver").onclick = () => { $("pedido").hidden = true; $("form").hidden = false; $("num").value = ""; };
+$("volver").onclick = () => { $("pedido").hidden = true; $("form").hidden = false; };
 try { $("tel").value = localStorage.getItem("ctrl_tel") || ""; } catch (e) {}
-const q = new URLSearchParams(location.search).get("n");
-if (q) $("num").value = q;
 </script>
 </body>
 </html>

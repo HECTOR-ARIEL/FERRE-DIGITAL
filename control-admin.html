@@ -4,40 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Control de pedidos</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root { --bg:#f5f6f8; --card:#fff; --txt:#1d2330; --sub:#6b7280; --ok:#16a34a; --bad:#dc2626; --acc:#1f6feb; --line:#e5e7eb; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
-  main { max-width:760px; margin:0 auto; padding:16px; }
-  .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:14px; }
-  input { width:100%; padding:10px; font-size:1rem; border:1px solid var(--line); border-radius:8px; margin-top:6px; }
-  button { padding:10px 14px; border:0; border-radius:8px; background:var(--acc); color:#fff; font-size:1rem; margin-top:10px; cursor:pointer; }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
-  .pill { padding:3px 9px; border-radius:999px; font-size:.8rem; background:#eef2f7; margin-left:4px; }
-  .pill.bad { background:#fde2e2; color:var(--bad); }
-  .pill.ok { background:#dcfce7; color:var(--ok); }
+  /* Colores del catálogo (estilos.css), con modo claro/oscuro */
+  :root { --ok:#16a34a; --warn:#c2410c; }
+  main.ctl { max-width:760px; }
+  .ctl .c { margin-bottom:14px; }
+  .ctl label.l { display:block; font-size:.9rem; color:var(--m); margin:8px 0 4px; }
+  .top2 { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .pill { padding:3px 9px; border-radius:999px; font-size:.8rem; border:1px solid var(--b); margin-left:4px; }
+  .pill.ok { color:var(--ok); border-color:currentColor; } .pill.warn { color:var(--warn); border-color:currentColor; } .pill.bad { color:var(--no); border-color:currentColor; }
   ul { list-style:none; padding:0; margin:10px 0 0; }
-  li { padding:6px 0; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
-  li.falta { color:var(--bad); font-weight:600; }
-  li.llego span:first-child { text-decoration:line-through; color:var(--sub); }
-  .sub { color:var(--sub); font-size:.85rem; }
-  label { font-size:.9rem; color:var(--sub); }
+  li { padding:6px 0; border-top:1px solid var(--b); display:flex; justify-content:space-between; gap:8px; }
+  li.falta { color:var(--no); font-weight:600; }
+  li.parcial { color:var(--warn); font-weight:600; }
+  li.llego span:first-child { text-decoration:line-through; color:var(--m); }
+  .ctl input[type=checkbox] { width:auto; }
 </style>
 </head>
 <body>
-<main>
-  <h1 style="font-size:1.4rem">Control de pedidos de clientes</h1>
+<header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><h1>Control de pedidos</h1></div>
+<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><a class="btn s" href="admin.html">Administrar</a></div></header>
+<main class="ctl">
 
-  <div class="card" id="login" hidden>
-    <label>Email</label><input id="em" type="email">
-    <label>Contraseña</label><input id="pw" type="password">
+  <div class="c" id="login" hidden>
+    <label class="l">Email</label><input id="em" type="email">
+    <label class="l">Contraseña</label><input id="pw" type="password">
     <button id="entrar">Entrar</button>
-    <div id="lerr" style="color:var(--bad);margin-top:8px"></div>
+    <div id="lerr" style="color:var(--no);margin-top:8px"></div>
   </div>
 
   <div id="panel" hidden>
-    <label><input type="checkbox" id="soloFalta" style="width:auto"> Mostrar solo los que tienen mercadería que no llegó</label>
+    <label class="m"><input type="checkbox" id="soloFalta"> Mostrar solo los que tienen mercadería que no llegó o llegó de menos</label>
     <div id="lista" style="margin-top:12px"></div>
   </div>
 </main>
@@ -60,9 +59,9 @@ $("entrar").onclick = async () => {
 };
 
 async function cargar() {
-  const { data: marcas } = await sb.from("control_pedido").select("presupuesto_id, idx, estado, actualizado").order("actualizado", { ascending: false });
+  const { data: marcas } = await sb.from("control_pedido").select("presupuesto_id, idx, estado, recibido, actualizado").order("actualizado", { ascending: false });
   const ids = [...new Set((marcas || []).map(m => m.presupuesto_id))];
-  if (!ids.length) { $("lista").innerHTML = '<div class="card">Todavía ningún cliente controló su pedido.</div>'; return; }
+  if (!ids.length) { $("lista").innerHTML = '<div class="c">Todavía ningún cliente controló su pedido.</div>'; return; }
   const { data: pres } = await sb.from("presupuestos").select("id, fecha, cliente, lineas").in("id", ids);
   grupos = ids.map(id => {
     const p = pres.find(x => x.id === id);
@@ -76,23 +75,25 @@ function pintar() {
   const solo = $("soloFalta").checked;
   $("lista").innerHTML = "";
   grupos.forEach(({ p, m, ultima }) => {
-    const est = {}; m.forEach(x => est[x.idx] = x.estado);
+    const est = {}, rec = {}; m.forEach(x => { est[x.idx] = x.estado; rec[x.idx] = x.recibido; });
     const L = p.lineas || [];
     const ok = L.filter((_, i) => est[i] === "llego").length;
     const no = L.filter((_, i) => est[i] === "falta").length;
-    if (solo && !no) return;
-    const c = document.createElement("div"); c.className = "card";
-    c.innerHTML = `<div class="top"><div><b></b><div class="sub"></div></div>
-      <div><span class="pill ok">Llegó ${ok}</span><span class="pill bad">No llegó ${no}</span><span class="pill">Sin revisar ${L.length - ok - no}</span></div></div><ul></ul>`;
+    const pa = L.filter((_, i) => est[i] === "parcial").length;
+    if (solo && !no && !pa) return;
+    const c = document.createElement("div"); c.className = "c";
+    c.innerHTML = `<div class="top2"><div><b></b><div class="m"></div></div>
+      <div><span class="pill ok">Llegó ${ok}</span><span class="pill warn">De menos ${pa}</span><span class="pill bad">No llegó ${no}</span><span class="pill">Sin revisar ${L.length - ok - no - pa}</span></div></div><ul></ul>`;
     c.querySelector("b").textContent = `N° ${p.id} · ${p.cliente || ""}`;
-    c.querySelector(".sub").textContent = `Presupuesto del ${new Date(p.fecha).toLocaleDateString("es-AR")} · último cambio ${new Date(ultima).toLocaleString("es-AR")}`;
+    c.querySelector(".m").textContent = `Presupuesto del ${new Date(p.fecha).toLocaleDateString("es-AR")} · último cambio ${new Date(ultima).toLocaleString("es-AR")}`;
     const ul = c.querySelector("ul");
     L.forEach((l, i) => {
       const li = document.createElement("li");
       li.className = est[i] || "";
       li.innerHTML = "<span></span><span></span>";
       li.children[0].textContent = `${l.nombre} × ${l.cantidad}`;
-      li.children[1].textContent = est[i] === "llego" ? "Llegó" : est[i] === "falta" ? "No llegó" : "—";
+      li.children[1].textContent = est[i] === "llego" ? "Llegó" : est[i] === "falta" ? "No llegó"
+        : est[i] === "parcial" ? `Llegaron ${rec[i]} de ${l.cantidad} (faltan ${l.cantidad - rec[i]})` : "—";
       ul.appendChild(li);
     });
     $("lista").appendChild(c);
