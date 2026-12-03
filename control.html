@@ -39,6 +39,7 @@
   .aviso { font-size:.88rem; color:var(--m); margin:8px 0 2px; }
   .ver li { list-style:none; display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px solid var(--b); }
   .ver { padding:0; margin:8px 0 0; } .ver li b { white-space:nowrap; }
+  a.btn.wa { display:block; text-align:center; margin-top:14px; padding:12px; border-radius:10px; background:#25a244; color:#fff; font-weight:700; text-decoration:none; }
   @media(max-width:520px){header .r .s{flex-direction:column;gap:1px;padding:5px 7px;min-width:54px;font-size:18px;line-height:1.1}header .r .s .tx{display:block!important;font-size:10.5px;font-weight:600}}
 </style>
 </head>
@@ -46,7 +47,7 @@
 <header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><h1>Controlá tu pedido</h1></div>
 <div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><a class="btn s" href="index.html">🛍️<span class="tx"> Catálogo</span></a></div></header>
 <main class="ctl">
-  <div class="intro"><h2>Mis pedidos</h2><p class="m" style="margin:0">Poné tu teléfono y mirá lo que pediste. Cuando te lo entreguemos, tildá lo que llegó.</p></div>
+  <div class="intro"><h2>Mis pedidos</h2><p class="m" style="margin:0">Poné tu teléfono y mirá lo que pediste esta semana. Cuando te lo entreguemos, tildá lo que llegó y, si falta algo, avisanos por WhatsApp desde acá.</p></div>
 
   <div class="c" id="form">
     <label class="l" for="tel">Tu número de teléfono</label>
@@ -60,8 +61,9 @@
     <div id="pedidos" style="margin-top:10px"></div>
   </div>
 </main>
+<script src="config.js"></script>
 <script>
-const URL_SB = "https://bybtizgxcjjtetnwsfho.supabase.co";
+const URL_SB ="https://bybtizgxcjjtetnwsfho.supabase.co";
 const KEY = "sb_publishable_AZgdOFTrOfKgJqRt1q6YxQ_P_WsPKE2";
 const $ = id => document.getElementById(id);
 let num, tel, datos;
@@ -134,6 +136,18 @@ function pintar() {
       }
       lista.appendChild(d);
     });
+    // Si algo no llegó o llegó de menos: botón para avisarle a Héctor por WhatsApp con la lista de lo que falta
+    const fal = L.filter(l => l.estado === "falta" || l.estado === "parcial");
+    if (fal.length) {
+      const txt = `Hola Héctor, ya controlé mi pedido N° ${ped.numero} del ${f}.\nNo me llegó:\n` +
+        fal.map(l => l.estado === "falta" ? `• ${l.nombre}: pedí ${l.cantidad}, no llegó ninguno`
+          : `• ${l.nombre}: pedí ${l.cantidad}, llegaron ${l.recibido} (faltan ${l.cantidad - l.recibido})`).join("\n");
+      const a = document.createElement("a");
+      a.className = "btn wa"; a.target = "_blank"; a.rel = "noopener";
+      a.href = `https://wa.me/${(window.CFG && CFG.WHATSAPP) || "5493516522035"}?text=${encodeURIComponent(txt)}`;
+      a.textContent = `Avisar por WhatsApp lo que no llegó (${fal.length})`;
+      c.appendChild(a);
+    }
     $("pedidos").appendChild(c);
   });
 }
