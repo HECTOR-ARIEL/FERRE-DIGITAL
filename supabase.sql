@@ -246,6 +246,10 @@ alter table clientes enable row level security;
 drop policy if exists "admin clientes" on clientes;
 create policy "admin clientes" on clientes for all to authenticated using (true) with check (true);
 revoke all on clientes from anon;
+-- Día de entrega de cada cliente (lun, mar, mie, jue, vie, sab). Sirve para filtrar el Historial por día de reparto.
+alter table clientes add column if not exists dia_entrega text;
+alter table clientes drop constraint if exists clientes_dia_entrega_chk;
+alter table clientes add constraint clientes_dia_entrega_chk check (dia_entrega is null or dia_entrega in ('lun','mar','mie','jue','vie','sab'));
 
 -- ===================== MOSQUITEROS =====================
 -- Precios del cotizador de mosquiteros (una sola fila). Solo tú (con sesión) los ves y cambias.

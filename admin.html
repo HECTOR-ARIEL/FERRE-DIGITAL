@@ -123,12 +123,12 @@ dialog{overflow:auto}
   <p class="m" style="margin:6px 0 10px">El PDF ya se descargó y el presupuesto quedó guardado en el <b>Historial</b>. Puedes enviarlo al cliente o volver a descargarlo.</p>
   <div class="r"><button class="s" onclick="descargar()">Descargar PDF</button><button onclick="enviarWa()">Enviar por WhatsApp</button><button id="bcomp" class="s" onclick="compartir()">Compartir…</button><button class="s" onclick="$('res').hidden=true">Cerrar</button></div></div>
  <div class="c aviso r" id="solav" hidden></div>
- <div class="c" style="position:relative"><div class="r" style="align-items:flex-end"><label style="flex:2;min-width:180px">Cliente<span class="r" style="flex-wrap:nowrap;gap:6px;min-width:0"><input id="cl" style="flex:1;min-width:0" autocomplete="off" placeholder="Toca o escribe el cliente" onfocus="abreLCl()" oninput="telDeCli();guardaBorrador();pintaClH();pintaLCl()"><button type="button" class="s" id="lclb" title="Ver todos los clientes" onclick="event.preventDefault();$('lcl').hidden?abreLCl(true):cierraLCl()" style="flex:none">▾</button></span></label><label style="flex:1;min-width:140px">Teléfono (opcional)<input id="cltel" inputmode="tel" autocomplete="off" placeholder="351…" oninput="cliDeTelIn();guardaBorrador();pintaClH()"></label></div><div id="lcl" class="lcl" hidden></div><datalist id="cllis"></datalist><p class="m" id="clh" style="margin:6px 0 0;font-size:13px" hidden></p></div>
+ <div class="c" style="position:relative"><div class="r" style="align-items:flex-end"><label style="flex:2;min-width:180px">Cliente<span class="r" style="flex-wrap:nowrap;gap:6px;min-width:0"><input id="cl" style="flex:1;min-width:0" autocomplete="off" placeholder="Toca o escribe el cliente" onfocus="abreLCl()" oninput="telDeCli();guardaBorrador();pintaClH();pintaLCl()"><button type="button" class="s" id="lclb" title="Ver todos los clientes" onclick="event.preventDefault();$('lcl').hidden?abreLCl(true):cierraLCl()" style="flex:none">▾</button></span></label><label style="flex:1;min-width:140px">Teléfono (opcional)<input id="cltel" inputmode="tel" autocomplete="off" placeholder="351…" oninput="cliDeTelIn();guardaBorrador();pintaClH()"></label><label style="flex:1;min-width:150px" title="Se guarda en el cliente al generar el presupuesto. Sirve para filtrar el Historial por día de reparto.">Día de entrega<select id="cldiap" onchange="DIAP.manual=true"><option value="">Sin día</option><option value="mar">Martes · Villa Carlos Paz</option><option value="mie">Miércoles · Tanti</option><option value="jue">Jueves · Córdoba</option><option value="vie">Viernes · Cosquín, La Falda, Villa Cairo, Villa Bustos</option><option value="lun">Lunes</option><option value="sab">Sábado</option></select></label></div><div id="lcl" class="lcl" hidden></div><datalist id="cllis"></datalist><p class="m" id="clh" style="margin:6px 0 0;font-size:13px" hidden></p></div>
  <div class="c"><b>1. Agrega productos</b><input id="qb" type="search" placeholder="Buscar por descripción o código" oninput="renderB()" style="margin-top:8px">
   <div class="w"><table><tbody id="bt"></tbody></table></div></div>
  <div class="c" id="paso2"><b>2. Revisa las cantidades</b><div class="w"><table><tbody id="lt"></tbody></table></div>
   <div class="tot" id="tt"></div>
-  <div class="acc"><button class="s" onclick="(async()=>{if(await confirma('¿Vaciar el presupuesto?')){L=[];$('cl').value='';$('cltel').value='';SOL=null;guardaLS('sol','');pintaSol();rl();renderB()}})()">Vaciar</button><button id="bs" onclick="save()">Generar presupuesto (PDF)</button></div></div>
+  <div class="acc"><button class="s" onclick="(async()=>{if(await confirma('¿Vaciar el presupuesto?')){L=[];$('cl').value='';$('cltel').value='';SOL=null;pintaClH();guardaLS('sol','');pintaSol();rl();renderB()}})()">Vaciar</button><button id="bs" onclick="save()">Generar presupuesto (PDF)</button></div></div>
  <div id="pbar" class="selbar" hidden><span><b id="pn">0</b> producto(s) · <b id="ptot"></b></span>
   <button class="s" onclick="$('qb').scrollIntoView({block:'center',behavior:'smooth'});$('qb').focus({preventScroll:true})">Buscar</button>
   <button class="s" onclick="$('paso2').scrollIntoView({block:'start',behavior:'smooth'})">Ver lista</button>
@@ -146,7 +146,9 @@ dialog{overflow:auto}
 
 <section id="t-hist" hidden>
  <div class="c r"><input id="hq" type="search" placeholder="Buscar por cliente o Nº de presupuesto" oninput="clearTimeout(window._th);window._th=setTimeout(()=>{lh=30;cargaHist()},350)">
-  <div class="seg" id="hfil" style="width:100%;margin:8px 0 0"><button type="button" data-f="" class="on" onclick="filHist(this)">Todos</button><button type="button" data-f="no" onclick="filHist(this)">Sin entregar <span id="hpend"></span></button><button type="button" data-f="si" onclick="filHist(this)">Entregados</button><button type="button" data-f="ctl" onclick="filHist(this)" title="Lo que los clientes tildaron en «Mi pedido»: qué llegó, qué no y qué llegó de menos">Controlados</button></div></div>
+  <div class="seg" id="hfil" style="width:100%;margin:8px 0 0"><button type="button" data-f="" class="on" onclick="filHist(this)">Todos</button><button type="button" data-f="no" onclick="filHist(this)">Sin entregar <span id="hpend"></span></button><button type="button" data-f="si" onclick="filHist(this)">Entregados</button><button type="button" data-f="ctl" onclick="filHist(this)" title="Lo que los clientes tildaron en «Mi pedido»: qué llegó, qué no y qué llegó de menos">Controlados</button></div>
+  <div class="seg" id="hdia" style="width:100%;margin:6px 0 0" title="Día de reparto de cada cliente"><button type="button" data-d="" class="on" onclick="filDia(this)">Todos los días</button><button type="button" data-d="mar" onclick="filDia(this)">Mar</button><button type="button" data-d="mie" onclick="filDia(this)">Mié</button><button type="button" data-d="jue" onclick="filDia(this)">Jue</button><button type="button" data-d="vie" onclick="filDia(this)">Vie</button><button type="button" data-d="sin" onclick="filDia(this)">Sin día</button></div>
+  <p class="m" id="hdiat" style="margin:6px 0 0;font-size:13px" hidden></p></div>
  <div id="hctl" hidden></div>
  <div class="c w fija" id="htab" style="padding:0"><table><thead><tr><th class="cc"><input type="checkbox" class="ck" id="hall" title="Seleccionar todos los mostrados" onchange="H.forEach(p=>this.checked?selH.add(p.id):selH.delete(p.id));pintaHist()"></th><th>Nº</th><th>Fecha</th><th>Cliente</th><th class="n hide-sm">Productos</th><th class="n">Total</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
  <p style="text-align:center"><button id="hmas" class="s" hidden onclick="lh+=30;cargaHist()">Ver más</button></p>
@@ -290,9 +292,11 @@ dialog{overflow:auto}
  <div class="acc"><button type="button" class="s" onclick="$('dpago').close()">No cargar en Caja</button></div>
 </form></dialog>
 
+<dialog id="ddia"><form method="dialog"><h3 id="ddiat" style="margin-top:0">Día de entrega</h3><p class="m" style="margin:0 0 10px;font-size:14px">Elegí qué día se le entrega a este cliente. Después puedes filtrar el Historial por ese día.</p><div id="ddial" style="display:grid;gap:6px"></div><div class="acc" style="margin-top:12px"><button class="s" value="x">Cerrar</button></div></form></dialog>
 <dialog id="dcli"><form method="dialog" onsubmit="guardaCli(event)">
  <div class="r" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><h2 id="clt" style="margin:0"></h2><button type="button" class="s" onclick="renombraCli(CJC)">✎ Editar nombre</button></div>
  <div class="r" style="align-items:flex-end"><label style="flex:1;min-width:180px">Teléfono<input id="clte" inputmode="tel" autocomplete="off" placeholder="351…"></label><button type="button" class="s" onclick="guardaTelCli()">Guardar teléfono</button></div>
+ <label style="display:block;margin-top:8px">Día de entrega<select id="cldia" onchange="ponDia(CJC,this.value||null)"><option value="">Sin día</option></select></label>
  <div style="font-size:22px"><span class="m" style="font-size:14px">Saldo:</span> <b id="clsal"></b></div>
  <div class="g3"><label>Le llevamos (sin presupuesto)<input id="clle" inputmode="decimal" placeholder="0" oninput="pintaCli()"></label><label>Pagó<input id="clpa" inputmode="decimal" placeholder="0" oninput="dscCalc('cl','m')"></label><label>Aclaración (opcional)<input id="clde" autocomplete="off"></label></div>
  <label class="chk"><input type="checkbox" id="cldsc" onchange="dscVer('cl')"> Se le hizo descuento</label>
@@ -910,6 +914,7 @@ async function save(){const tel0=$('cltel').value.trim()||W.find(x=>x.id==SOL)?.
  ult={...data,cliente:cl,fecha:new Date().toISOString()};
  // Si venía de un pedido web, la base ya lo marcó como presupuestado con este número
  if(sol){SOL=null;guardaLS('sol','');pintaSol();cuentaWeb()}
+ const dp=$('cldiap').value||null;if(cl&&(cliDe(cl)?.dia_entrega||null)!=dp)ponDia(cl,dp).catch(()=>{});
  const tel=tel0;L=[];$('cl').value='';$('cltel').value='';$('qb').value='';guardaBorrador();pintaClH();renderB();rl();renderP();
  $('resT').textContent=`Presupuesto Nº ${data.id}${cl?' · '+cl:''} · Total ${money(data.total)}`;$('res').hidden=false;window.scrollTo(0,0);
  descargar();setTimeout(refrescar,2000);abrePago(data.id,cl,+data.total,tel)}
@@ -923,10 +928,13 @@ async function cargaHist(){const t=$('hq').value.trim().replace(/[,()%*]/g,' ').
  let q=sb.from('presupuestos').select('*').order('entregado',{ascending:false,nullsFirst:true}).order('id',{ascending:false}).limit(lh+1);
  if(t)q=/^\d+$/.test(t)?q.or(`id.eq.${t},cliente.ilike.*${t}*`):q.ilike('cliente',`%${t}%`);
  if(HF=='no')q=q.is('entregado',null).is('unificado_en',null).gt('total',0);else if(HF=='si')q=q.not('entregado','is',null);
- cuentaPend();const{data,error}=await q;if(error)return /load failed|fetch/i.test(msg(error))?null:avisa(msg(error));H=data.slice(0,lh);const pend=p=>!p.entregado&&!p.unificado_en&&p.total>0;H=[...H.filter(pend),...H.filter(p=>!pend(p))];$('hmas').hidden=data.length<=lh;pintaHist()}
+ if(HD){const con=CLI.filter(c=>c.dia_entrega).map(c=>c.nombre),del=CLI.filter(c=>c.dia_entrega==HD).map(c=>c.nombre);
+  if(HD=='sin'){if(con.length)q=q.not('cliente','in',`(${con.map(n=>'"'+n.replace(/["\\]/g,'\\$&')+'"').join(',')})`)}
+  else{if(!del.length){H=[];$('hmas').hidden=true;pintaHist();return}q=q.in('cliente',del)}}
+ pintaDiaT();cuentaPend();const{data,error}=await q;if(error)return /load failed|fetch/i.test(msg(error))?null:avisa(msg(error));H=data.slice(0,lh);const pend=p=>!p.entregado&&!p.unificado_en&&p.total>0;H=[...H.filter(pend),...H.filter(p=>!pend(p))];$('hmas').hidden=data.length<=lh;pintaHist()}
 function pintaHist(){const t=$('hq').value.trim();
  $('hist').innerHTML=H.map((p,i)=>{const f=new Date(p.fecha),ls=p.lineas||[],sin=ls.some(falta),na=ls.filter(l=>l.anulado).length;
-  return `<tr><td class="cc"><input type="checkbox" class="ck" ${selH.has(p.id)?'checked':''} onchange="this.checked?selH.add(${p.id}):selH.delete(${p.id});pintaHist()"><td class="cod">${p.id}<td>${f.toLocaleDateString('es')} <span class="m hide-sm">${f.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</span><td>${esc(p.cliente||'-')}${sin?' <span class="tag" style="color:var(--no)">Faltó stock</span>':''}${na&&na==ls.length?' <span class="tag" style="color:var(--no)">Anulado</span>':na?` <span class="tag">${na} anulado(s)</span>`:''}${p.une?` <span class="tag sec">Unifica Nº ${p.une.join(', ')}</span>`:''}${p.unificado_en?` <span class="tag">Unificado en Nº ${p.unificado_en}</span>`:''}${entTag(p,na==ls.length)}<td class="n hide-sm">${ls.length-na}<td class="n"><b>${money(p.total)}</b><td class="n"><div class="acc" style="justify-content:flex-end;flex-wrap:nowrap">${p.unificado_en||na==ls.length?'':p.entregado?`<button class="s" title="Desmarcar entrega" onclick="entregar([${p.id}],false)">↩</button>`:`<button onclick="entregar([${p.id}],true)">Entregar</button>`}${p.une?`<button class="s" onclick="deshacerUnif(${i})">Deshacer</button>`:na<ls.length&&!p.unificado_en?`<button class="s" onclick="abrirAnular(${i})">Anular</button>`:''}<button onclick="verPres(${i})">Ver</button></div></tr>`}).join('')
+  return `<tr><td class="cc"><input type="checkbox" class="ck" ${selH.has(p.id)?'checked':''} onchange="this.checked?selH.add(${p.id}):selH.delete(${p.id});pintaHist()"><td class="cod">${p.id}<td>${f.toLocaleDateString('es')} <span class="m hide-sm">${f.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</span><td>${esc(p.cliente||'-')}${sin?' <span class="tag" style="color:var(--no)">Faltó stock</span>':''}${na&&na==ls.length?' <span class="tag" style="color:var(--no)">Anulado</span>':na?` <span class="tag">${na} anulado(s)</span>`:''}${p.une?` <span class="tag sec">Unifica Nº ${p.une.join(', ')}</span>`:''}${p.unificado_en?` <span class="tag">Unificado en Nº ${p.unificado_en}</span>`:''}${entTag(p,na==ls.length)}${diaTag(p)}<td class="n hide-sm">${ls.length-na}<td class="n"><b>${money(p.total)}</b><td class="n"><div class="acc" style="justify-content:flex-end;flex-wrap:nowrap">${p.unificado_en||na==ls.length?'':p.entregado?`<button class="s" title="Desmarcar entrega" onclick="entregar([${p.id}],false)">↩</button>`:`<button onclick="entregar([${p.id}],true)">Entregar</button>`}${p.une?`<button class="s" onclick="deshacerUnif(${i})">Deshacer</button>`:na<ls.length&&!p.unificado_en?`<button class="s" onclick="abrirAnular(${i})">Anular</button>`:''}<button onclick="verPres(${i})">Ver</button></div></tr>`}).join('')
   ||`<tr><td colspan="7" class="m">${t?'No hay presupuestos que coincidan.':'Todavía no hay presupuestos.'}</tr>`;
  $('hall').checked=H.length>0&&H.every(p=>selH.has(p.id));$('hbar').hidden=!selH.size;$('hsel').textContent=selH.size;$('bunif').hidden=selH.size<2}
 // Ver un presupuesto sin descargar el PDF: lista para ir armando el pedido.
@@ -968,6 +976,30 @@ async function cargaCtl(t){$('hctl').innerHTML='<p class="m">Cargando…</p>';
   <div style="margin-top:8px">${L.map((l,i)=>{const x=e[i],s=x?.estado,c=+l.cantidad||0;
    return `<div class="r" style="justify-content:space-between;flex-wrap:nowrap;border-top:1px solid var(--b);padding:6px 0;font-size:14px${s=='falta'?';color:var(--no);font-weight:700':s=='parcial'?';color:#c2410c;font-weight:700':''}"><span${s=='llego'?' style="text-decoration:line-through;color:var(--m)"':''}>${fmt(c)} × ${esc(l.nombre)}</span><span style="white-space:nowrap">${s=='llego'?'Llegó':s=='falta'?'No llegó':s=='parcial'?`Llegaron ${fmt(x.recibido)} · faltan ${fmt(c-x.recibido)}`:'—'}</span></div>`}).join('')}</div></div>`).join('')
   ||'<div class="c m">Ningún pedido controlado coincide con la búsqueda.</div>'}
+// Día de entrega de cada cliente (según el reparto: martes Villa Carlos Paz, miércoles Tanti, jueves Córdoba, viernes Cosquín y alrededores)
+const DIAS={lun:'Lunes',mar:'Martes',mie:'Miércoles',jue:'Jueves',vie:'Viernes',sab:'Sábado'},
+ DZ={mar:'Villa Carlos Paz',mie:'Tanti',jue:'Córdoba',vie:'Cosquín, La Falda, Villa Cairo, Villa Bustos'};
+let HD='';
+const cliDe=n=>CLI.find(c=>norm(c.nombre)==norm(n||''));
+function diaTag(p){if(!p.cliente)return'';const d=cliDe(p.cliente)?.dia_entrega,n=JSON.stringify(p.cliente).replace(/"/g,'&quot;');
+ return d?` <span class="tag sec" style="cursor:pointer" title="Cambiar día de entrega" onclick="eligeDia(${n})">🚚 ${DIAS[d].slice(0,3)}</span>`
+  :` <span class="tag" style="cursor:pointer;opacity:.75" title="Asignar día de entrega" onclick="eligeDia(${n})">+ día</span>`}
+function filDia(b){HD=b.dataset.d;document.querySelectorAll('#hdia button').forEach(x=>x.classList.toggle('on',x==b));selH.clear();lh=30;cargaHist()}
+function pintaDiaT(){const t=$('hdiat');if(!HD)return t.hidden=true;t.hidden=false;
+ if(HD=='sin'){t.textContent='Clientes que todavía no tienen día de entrega. Toca "+ día" para asignarlo.';return}
+ const n=CLI.filter(c=>c.dia_entrega==HD).map(c=>c.nombre);
+ t.textContent=`${DIAS[HD]}${DZ[HD]?' · '+DZ[HD]:''} · ${n.length?n.length+' cliente(s): '+n.join(', '):'todavía ningún cliente tiene este día'}`}
+function eligeDia(nombre){const d=cliDe(nombre)?.dia_entrega||'';$('ddiat').textContent='Día de entrega · '+nombre;
+ $('ddial').innerHTML=[...['mar','mie','jue','vie','lun','sab'].map(k=>[k,DIAS[k]+(DZ[k]?' · '+DZ[k]:'')]),['','Sin día']]
+  .map(([k,t])=>`<button type="button" class="${k==d?'':'s'}" style="text-align:left" onclick="$('ddia').close();ponDia(${JSON.stringify(nombre).replace(/"/g,'&quot;')},${k?`'${k}'`:'null'})">${k==d?'✔ ':''}${t}</button>`).join('');
+ $('ddia').showModal()}
+// Guarda el día en la lista de clientes (si el cliente no estaba en la lista, lo agrega)
+async function ponDia(nombre,d){if(!CLI_OK)return avisa('Falta actualizar la base de datos: ejecuta otra vez el archivo supabase.sql en Supabase.');
+ const x=cliDe(nombre);
+ if(x){const{error}=await sb.from('clientes').update({dia_entrega:d}).eq('id',x.id);if(error)return avisa(/dia_entrega/.test(msg(error))?'Falta actualizar la base de datos: ejecuta otra vez el archivo supabase.sql en Supabase.':msg(error));x.dia_entrega=d}
+ else{const{data,error}=await sb.from('clientes').insert({nombre,dia_entrega:d}).select().single();if(error)return avisa(msg(error));CLI.push(data);CLI.sort((a,b)=>a.nombre.localeCompare(b.nombre));pintaLisCli()}
+ toast(d?`${nombre}: entrega el ${DIAS[d].toLowerCase()}`:`${nombre}: sin día de entrega`);
+ if(!$('dcli').open||norm(CJC)!=norm(nombre))HD?cargaHist():pintaHist();else $('cldia').value=d||''}
 function filHist(b){HF=b.dataset.f;document.querySelectorAll('#hfil button').forEach(x=>x.classList.toggle('on',x==b));selH.clear();lh=30;cargaHist()}
 const entTag=(p,anu)=>anu?'':p.entregado?` <span class="tag" style="color:#16a34a">Entregado ✓ ${new Date(p.entregado).toLocaleDateString('es',{day:'2-digit',month:'2-digit'})}</span>`:p.unificado_en?'':' <span class="tag" style="color:var(--no)">Sin entregar</span>';
 async function cuentaPend(){const{count,error}=await sb.from('presupuestos').select('id',{count:'exact',head:true}).is('entregado',null).is('unificado_en',null).gt('total',0);$('hpend').textContent=error||!count?'':`(${count})`}
@@ -1446,7 +1478,7 @@ let CLI=[],CLI_OK=false,PAGO=null;
 const telK=t=>String(t||'').replace(/\D/g,'').slice(-7);  // los últimos 7 números: 0351 / 351 / 15 no importan
 const cliDeTel=t=>telK(t).length==7?CLI.find(c=>telK(c.telefono)==telK(t)):null;
 const pintaLisCli=()=>$('cllis').innerHTML=CLI.map(c=>`<option value="${esc(c.nombre)}">`).join('');
-async function cargaCli(){const{data,error}=await sb.from('clientes').select('*').order('nombre');CLI_OK=!error;CLI=data||[];pintaLisCli();pintaClH();pintaLCl()}
+async function cargaCli(){const{data,error}=await sb.from('clientes').select('*').order('nombre');CLI_OK=!error;CLI=data||[];DIAP.cli=null;pintaLisCli();pintaClH();pintaLCl()}
 // El teléfono identifica al cliente: si ya está cargado, se usa su nombre de siempre aunque escriban otro
 const cliFinal=(nombre,tel)=>cliDeTel(tel)?.nombre||nombre;
 // Al escribir el teléfono, si es de un cliente conocido se pone su nombre; al elegir un cliente, se pone su teléfono
@@ -1456,7 +1488,11 @@ function telDeCli(){const c=CLI.find(x=>norm(x.nombre)==norm($('cl').value));if(
 async function asegCli(nombre,tel){if(!CLI_OK||!nombre)return;nombre=cliFinal(nombre,tel);const x=CLI.find(c=>norm(c.nombre)==norm(nombre));
  if(x){if(tel&&!x.telefono){const{error}=await sb.from('clientes').update({telefono:tel}).eq('id',x.id);if(!error)x.telefono=tel}return}
  const{data,error}=await sb.from('clientes').insert({nombre,telefono:tel||null}).select().single();if(error)return;CLI.push(data);CLI.sort((a,b)=>a.nombre.localeCompare(b.nombre));pintaLisCli()}
-function pintaClH(){const n=$('cl').value.trim(),s=W.find(x=>x.id==SOL),d=[],ct=cliDeTel($('cltel').value);
+// Día de entrega en Nuevo presupuesto: se completa solo con el del cliente; si lo cambias, se guarda al generar el presupuesto
+const DIAP={cli:null,manual:false};
+function diaDeCliP(){const n=norm($('cl').value.trim());if(n===DIAP.cli)return;DIAP.cli=n;
+ const c=n?cliDe($('cl').value.trim()):null;if(c||!DIAP.manual||!n){$('cldiap').value=c?.dia_entrega||'';DIAP.manual=false}}
+function pintaClH(){diaDeCliP();const n=$('cl').value.trim(),s=W.find(x=>x.id==SOL),d=[],ct=cliDeTel($('cltel').value);
  if(ct&&norm(ct.nombre)!=norm(n))d.push(`Ese teléfono es de ${ct.nombre}: el presupuesto queda a su nombre.`);
  if(s){const c=cliDeTel(s.telefono);d.push(`Pedido web a nombre de ${s.cliente}${s.telefono?' · tel. '+s.telefono:''}.`);if(c)d.push(`Ese teléfono es de ${c.nombre}.`);else d.push('Elige el cliente que corresponde.')}
  if(CLI_OK&&n&&!ct&&!CLI.some(c=>norm(c.nombre)==norm(n)))d.push('Cliente nuevo: se agrega a la lista.');
@@ -1624,7 +1660,7 @@ Lo que te deben los clientes no cambia. ¿Guardar?`))return;
 // Ficha del cliente: lo que se le lleva suma a su saldo y lo que paga lo baja (y entra a la caja)
 let CJC='';
 const saldoCli=()=>(saldosCaja().find(x=>norm(x.nombre)==norm(CJC))?.saldo)||0;
-function abreCli(i){CJC=CJ.cli[i].nombre;const te=CLI.find(c=>norm(c.nombre)==norm(CJC))?.telefono;$('clt').textContent=CJC;$('clte').value=te||'';for(const k of['clle','clpa','clde','claj'])$(k).value='';dscReset('cl');$('dcli').showModal()}
+function abreCli(i){CJC=CJ.cli[i].nombre;const te=CLI.find(c=>norm(c.nombre)==norm(CJC))?.telefono;$('clt').textContent=CJC;$('clte').value=te||'';$('cldia').innerHTML='<option value="">Sin día</option>'+Object.entries(DIAS).map(([k,t])=>`<option value="${k}">${t}${DZ[k]?' · '+DZ[k]:''}</option>`).join('');$('cldia').value=cliDe(CJC)?.dia_entrega||'';for(const k of['clle','clpa','clde','claj'])$(k).value='';dscReset('cl');$('dcli').showModal()}
 function pintaCli(){const sal=saldoCli(),le=num($('clle').value)||0,pa=num($('clpa').value)||0,ds=dscVal('cl')?.d||0,nv=sal+le-pa-ds;$('clsal').textContent=saldoTxt(sal);
  $('clnv').textContent=le||pa?`${money(sal)} + ${money(le)} − ${money(pa)}${ds?` − descuento ${money(ds)}`:''} = ${saldoTxt(nv)}`:'';
  let acu=0;const F=CJ.mov.filter(m=>m.cliente&&norm(m.cliente)==norm(CJC)).sort((a,b)=>a.id-b.id).map(m=>{acu+=+m.deuda;

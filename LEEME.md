@@ -257,3 +257,10 @@ Cotizador de mosquiteros corredizos de una hoja (Módena, A30, A40, Rotonda, Her
 - En el catálogo, botón **📋 Mi pedido** (`control.html`): el cliente pone su teléfono y ve **solo los pedidos de la semana** (hechos o entregados en los últimos 7 días, y los que todavía no se entregaron, hasta 30 días). Hasta que el pedido no se marca como entregado, solo puede mirarlo.
 - Entregado: tilda lo que llegó o toca "No llegó todo" y pone cuántos llegaron. Si algo falta, aparece el botón verde **Avisar por WhatsApp lo que no llegó**, que manda a Héctor: "ya controlé mi pedido Nº …, no me llegó: • producto: pedí X, llegaron Y (faltan Z)".
 - En el panel, **Historial > Controlados**: cada pedido que un cliente controló, con lo que llegó, lo que no y lo que llegó de menos (primero los que tienen faltantes). Se busca con el mismo buscador por cliente o Nº.
+
+## Día de entrega de cada cliente — 10/12/2026
+- Cada cliente tiene un **día de entrega** (martes Villa Carlos Paz, miércoles Tanti, jueves Córdoba, viernes Cosquín y alrededores; también lunes y sábado por si hace falta).
+- **Nuevo presupuesto**: al lado del teléfono está "Día de entrega". Se completa solo con el día del cliente; si lo cambias (también al pasar un pedido web a presupuesto), queda guardado en el cliente cuando generas el presupuesto.
+- **Historial**: debajo de Todos / Sin entregar / Entregados hay otra barra: **Todos los días · Mar · Mié · Jue · Vie · Sin día**. Se combina con las otras (ej. "Sin entregar" + "Jue" = lo que falta entregar el jueves). Cada presupuesto muestra 🚚 y el día del cliente; tocándolo se cambia. Los que no tienen día muestran "+ día".
+- **Caja > Ver cliente**: también se puede cambiar el día ahí.
+- En la base: columna `dia_entrega` en la tabla `clientes` (ya cargada en Supabase).
