@@ -101,7 +101,8 @@ dialog{overflow:auto}
   <input id="fq" type="file" accept=".xlsx,.xls,.csv" hidden onchange="impCant(this.files[0])">
   <button class="s" onclick="abrirSectores()">Sectores</button>
   <button class="s" id="bpap" onclick="papelera(true)">Papelera</button>
-  <button class="s" id="bcopia" onclick="copiaSeguridad()" title="Descarga un Excel con productos, historial, pedidos y sectores">Copia de seguridad</button>
+  <button class="s" id="bfoto" onclick="prepararFotos()" title="Prepara las fotos de los productos para que los clientes puedan buscar con una foto en el catálogo">📷 Preparar búsqueda por foto</button>
+  <button class="s" id="bcopia" onclick="copiaSeguridad()"title="Descarga un Excel con productos, historial, pedidos y sectores">Copia de seguridad</button>
   <span class="m" id="capm" style="width:100%;font-size:14px"></span>
  </div>
  <div class="c aviso r" id="avpap" hidden><span style="flex:1;min-width:200px"><b>Papelera.</b> Estos productos no salen en el catálogo y al importar el Excel no se vuelven a crear. Selecciónalos y pulsa "Restaurar" para recuperarlos, o "Eliminar definitivamente" para borrarlos del todo y poder volver a usar su código.</span><button class="s" onclick="papelera(false)">← Volver a productos</button></div>
@@ -383,6 +384,8 @@ dialog{overflow:auto}
   <input id="fi" type="file" accept="image/*" hidden onchange="elegirImg(this.files[0])">
   <input id="fc2" type="file" accept="image/*" capture="environment" hidden onchange="elegirImg(this.files[0])"></div>
  <label>Código <span id="fcodu" class="m" style="font-size:12px;font-weight:400"></span><input id="fcod" autocomplete="off" placeholder="Sin código no aparece en el catálogo"></label>
+ <label id="lbar">Código de barras <span class="m" style="font-size:12px;font-weight:400">(opcional; si tiene más de uno, separalos con un espacio)</span>
+  <span style="display:flex;gap:6px"><input id="fbar" autocomplete="off" inputmode="numeric" style="flex:1;min-width:0"><button type="button" class="s" onclick="leerBarras()" title="Leer el código con la cámara">📷 Escanear</button></span></label>
  <label>Descripción<textarea id="fdes" rows="2" required></textarea></label>
  <div class="g3">
   <label>Costo<input id="fcos" inputmode="decimal" oninput="deCosto()"></label>
@@ -419,7 +422,7 @@ function msgDlg(t,modo,def){const r=MSGQ.then(()=>new Promise(ok=>{const d=$('dm
  d.showModal();(modo=='pide'?i:si).focus();if(modo=='pide')i.select()}));MSGQ=r.catch(()=>{});return r}
 const avisa=t=>{msgDlg(String(t??''),'avisa')},confirma=t=>msgDlg(String(t??''),'confirma'),pide=(t,d)=>msgDlg(String(t??''),'pide',d);
 </script>
-<script src="config.js"></script>
+<script src="config.js"></script><script src="escaner.js"></script><script src="buscar-foto.js"></script>
 <script>
 // El link del email de recuperación vuelve con "type=recovery" en la dirección (se mira antes de que Supabase la limpie)
 const RECUP=/type=recovery|error_code=otp_expired/.test(location.hash+location.search);
@@ -505,6 +508,7 @@ async function load(silencio){try{const cv=await sb.from('cambios').select('ts')
  COD_OK=!P.length||'cod_prov'in P[0];  // false si todavía no se ejecutó el SQL de renombrados
  COMP_OK=!!P.length&&'compra_cant'in P[0];  // false si todavía no se ejecutó el SQL de compra por cantidad
  OF_OK=!!P.length&&'oferta'in P[0];  // false si todavía no se ejecutó el SQL de ofertas
+ BAR_OK=!!P.length&&'barras'in P[0];  // false si todavía no se ejecutó el SQL de código de barras
  await cargaSectores();cargaCli();
  // los precios del presupuesto en curso se actualizan con los de la base
  L=L.filter(l=>P.some(p=>p.id==l.id&&!p.borrado)).map(l=>{const p=P.find(x=>x.id==l.id);return{...l,codigo:p.codigo,nombre:p.nombre,...pv(p)}});
@@ -580,7 +584,7 @@ async function asignarSector(v){if(v==='')return;const ids=[...sel],n=ids.length
  for(let i=0;i<n;i+=200){const{error}=await sb.from('productos').update({sector_id:id}).in('id',ids.slice(i,i+200));if(error)return avisa(msg(error))}
  sel.clear();toast(id?`${n} producto(s) movidos a ${S.nom[id]}`:'Sector quitado');load()}
 // Compra mínima de los seleccionados: "d" = el número que dice la descripción del proveedor (MINIMO 12…), "0" = por unidad
-let MIN_OK=false,COD_OK=false,OF_OK=false;
+let MIN_OK=false,COD_OK=false,OF_OK=false,BAR_OK=false;
 async function asignarMinimo(v){if(v==='')return;const L2=P.filter(p=>sel.has(p.id));if(!L2.length)return;const g=new Map();let sin=0;
  for(const p of L2){const m=v=='d'?minDesc(p.clave||p.nombre):0;if(v=='d'&&!m){sin++;continue}const k=m>1?m:null;g.set(k,[...(g.get(k)||[]),p.id])}
  const n=L2.length-sin;if(!n)return avisa('Ninguno de los productos seleccionados dice "MINIMO" ni "CAJA CERRADA" en la descripción. Pon la compra mínima a mano en la ficha de cada producto.');
@@ -605,6 +609,7 @@ function editar(id){ed=id?P.find(p=>p.id==id):{codigo:'',nombre:'',costo:0,ganan
  const bd=minDesc(ed.clave||ed.nombre);$('fmin').value=ed.minimo>0?fmtIn(ed.minimo):'';$('lmin').hidden=!MIN_OK;
  $('fminb').hidden=!bd;$('fminb').dataset.n=bd;$('fminb').textContent=`Usar el de la descripción (${bd})`;
  $('lof').hidden=!OF_OK;$('fof').checked=!!ed.oferta;$('fgo').value=ed.ganancia_oferta!=null?fmtIn(ed.ganancia_oferta):'';
+ $('lbar').hidden=!BAR_OK;$('fbar').value=ed.barras||'';
  deCosto();verImg(ed.imagen);$('fdel').hidden=!id;
  $('fclave').textContent=ed.clave?'Vinculado al Excel como: "'+ed.clave+'"':'';$('dlg').showModal()}
 const fmtIn=n=>String(red(Number(n)||0,4)).replace('.',',');
@@ -631,6 +636,9 @@ function borrarImg(u){const r=rutaImg(u);if(r)sb.storage.from('imagenes').remove
 async function guardarProd(e){e.preventDefault();
  const o={codigo:$('fcod').value.trim()||null,nombre:$('fdes').value.trim().replace(/\s+/g,' '),costo:num($('fcos').value)??0,ganancia:num($('fgan').value)??0,stock:num($('fsto').value)??0,activo:$('fact').checked};if(S.ok)o.sector_id=+$('fsec').value||null;
  if(MIN_OK){const m=num($('fmin').value);o.minimo=m>1?m:null}
+ if(BAR_OK){const b=$('fbar').value.trim().split(/[\s,;]+/).filter(Boolean);o.barras=b.length?[...new Set(b)].join(' '):null;
+  const otro=b.length&&P.find(p=>p.id!=ed.id&&!p.borrado&&String(p.barras||'').split(' ').some(x=>b.includes(x)));
+  if(otro&&!await confirma(`Ese código de barras ya lo tiene "${otro.nombre}". ¿Guardar igual?`))return}
  // Precio de venta cambiado a mano (por el costo, la ganancia o escribiendo el precio): se pinta igual que con el Excel,
  // rojo si el precio subió y verde si bajó (menos del 0,5 % no cuenta). Dura hasta el próximo Excel. Si no cambió, queda como estaba.
  if(ed.id&&'marca'in ed){const pv=red((+ed.costo||0)*(1+(+ed.ganancia||0)/100),2),pn=red(o.costo*(1+o.ganancia/100),2);if(pv>0&&pn>pv*1.005)o.marca='sube';else if(pv>0&&pn<pv*0.995)o.marca='baja'}
@@ -653,6 +661,24 @@ async function guardarProd(e){e.preventDefault();
   if(vieja&&'imagen'in o)borrarImg(vieja);
   $('dlg').close();toast('Producto guardado');load()}
  catch(err){avisa(msg(err))}finally{b.disabled=false}}
+// Código de barras de la ficha: lo lee con la cámara y lo suma a los que ya tenía
+async function leerBarras(){const c=await escanear();if(!c)return;const k=c.replace(/\s+/g,''),v=$('fbar').value.trim().split(/[\s,;]+/).filter(Boolean);
+ if(!v.includes(k))v.push(k);$('fbar').value=v.join(' ')}
+// Búsqueda por foto del catálogo: calcula la "huella" de cada foto nueva o cambiada y la guarda en img_vec.
+// El modelo se descarga la primera vez (unos 55 MB) y queda guardado en el navegador. Se puede cortar y seguir otro día.
+async function prepararFotos(){const b=$('bfoto'),txt=b.textContent;
+ const{data:H,error}=await sb.from('img_vec').select('producto_id,img');if(error)return avisa(/img_vec/.test(msg(error))?'Falta actualizar la base de datos: ejecuta otra vez el archivo supabase.sql en Supabase (SQL Editor > Run).':msg(error));
+ const M=new Map(H.map(x=>[x.producto_id,x.img])),F=P.filter(p=>p.imagen&&!p.borrado&&p.activo&&M.get(p.id)!=p.imagen);
+ if(!F.length)return avisa('La búsqueda por foto ya está al día: todas las fotos del catálogo están preparadas.');
+ if(!await confirma(`Hay ${F.length} foto(s) para preparar.\n\nLa primera vez se descarga la inteligencia artificial (unos 55 MB, conviene con WiFi). Después tarda unos segundos por foto. No cierres la página mientras trabaja.\n\n¿Empezar?`))return;
+ b.disabled=true;let ok=0,mal=0;
+ try{for(const p of F){b.textContent=`Preparando ${ok+mal+1} de ${F.length}…`;
+   try{const h=await FOTO.huella(p.imagen,t=>b.textContent=t.replace('Preparando la búsqueda por foto (solo la primera vez): ','Descargando IA: '));
+    const{error}=await sb.from('img_vec').upsert({producto_id:p.id,img:p.imagen,vec:FOTO.aTexto(h)});if(error)throw error;ok++}
+   catch(e){console.error(p.nombre,e);mal++;if(!ok&&mal>=3)throw e}}
+  avisa(`Listo: ${ok} foto(s) preparadas${mal?` y ${mal} que no se pudieron leer (revisá que la imagen se vea bien)`:''}.`)}
+ catch(e){avisa('No se pudo preparar la búsqueda por foto: '+msg(e))}
+ finally{b.disabled=false;b.textContent=txt}}
 async function eliminar(){
  if(!await confirma(`¿Eliminar "${ed.nombre}"?\n\nDejará de salir en el catálogo y el Excel no lo volverá a crear.\nPodrás recuperarlo desde la Papelera.`))return;
  try{await moverPapelera([ed.id],true)}catch(e){return avisa(msg(e))}

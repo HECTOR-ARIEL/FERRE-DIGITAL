@@ -3,6 +3,9 @@
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
 <style>
 .top{position:sticky;top:var(--hh,75px);z-index:4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-16px -34px 0 -16px;padding:12px 34px 12px 16px;background:var(--bg);border-bottom:1px solid var(--b)}
+/* botones dentro del buscador: borrar, código de barras y foto */
+.bus .bbt{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:flex;gap:2px}.bus .bbt button{position:static;transform:none}
+.bus .bbt svg{position:static;transform:none;width:22px;height:22px;color:var(--t)}.bus input{padding-right:118px}.bus:has(#qx[hidden]) input{padding-right:80px}.esp{display:flex;align-items:center;justify-content:space-between;gap:8px}.esp button{flex:none;padding:5px 12px;font-size:14px}
 #mas{display:block;margin:18px auto 0}.card .cod{font-size:14px;font-weight:600;color:var(--t);opacity:.75}.card{scroll-margin-top:calc(var(--hh,75px) + var(--th,76px))}
 /* sectores: botones que se deslizan de lado */
 .chips{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}
@@ -82,7 +85,10 @@ label{display:grid;gap:4px;font-size:13px;color:var(--m)}
 <main class="con-abc"><nav class="abc" id="abc" aria-label="Índice alfabético"></nav>
 <div class="top"><div class="bus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
  <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nombre o código" aria-label="Buscar productos" oninput="busca()" onkeydown="if(event.key=='Enter')this.blur()">
- <button id="qx" type="button" hidden title="Borrar búsqueda" onclick="$('q').value='';busca();$('q').focus()">✕</button></div><span class="m" id="u"></span><div class="chips" id="chips" hidden></div></div>
+ <span class="bbt"><button id="qx" type="button" hidden title="Borrar búsqueda" onclick="$('q').value='';busca();$('q').focus()">✕</button>
+ <button type="button" title="Buscar por código de barras" aria-label="Buscar por código de barras" onclick="buscaBarras()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h2v14H3zm3 0h1v14H6zm2 0h2v14H8zm3 0h1v14h-1zm3 0h2v14h-2zm3 0h1v14h-1zm2 0h2v14h-2z"/></svg></button>
+ <button type="button" title="Buscar con una foto" aria-label="Buscar con una foto" onclick="$('qfi').click()">📷</button></span>
+ <input id="qfi" type="file" accept="image/*" hidden onchange="buscaFoto(this.files[0]);this.value=''"></div><span class="m" id="u"></span><div class="chips" id="chips" hidden></div></div>
 <div class="grid" id="g"><p class="m" style="grid-column:1/-1;text-align:center">Cargando catálogo…</p></div>
 <p id="mas" class="m" hidden style="text-align:center">Cargando más productos…</p>
 </main>
@@ -124,6 +130,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--m)}
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+<script src="escaner.js"></script><script src="buscar-foto.js"></script>
 <script>
 const sb=supabase.createClient(CFG.URL,CFG.KEY),$=id=>document.getElementById(id);let P=[],lim=48;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -138,7 +145,7 @@ if(CFG.NOMBRE)document.title=CFG.NOMBRE+' · Catálogo';
 async function todos(q){let out=[];for(let i=0;;i+=1000){const{data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out}}
 const pide=c=>()=>sb.from('productos').select(c).eq('activo',true).eq('borrado',false).not('codigo','is',null).neq('codigo','').order('nombre');
 async function load(){
- try{P=await todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id,minimo,marca,nuevo_ts,oferta,precio_oferta,repuesto_ts')).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id,minimo,marca,nuevo_ts,oferta,precio_oferta'))).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id,minimo,marca,nuevo_ts'))).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id,minimo'))).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id'))).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock')))}
+ try{P=await todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id,minimo,marca,nuevo_ts,oferta,precio_oferta,repuesto_ts,barras')).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id,minimo,marca,nuevo_ts,oferta,precio_oferta,repuesto_ts'))).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id,minimo,marca,nuevo_ts,oferta,precio_oferta'))).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id,minimo,marca,nuevo_ts'))).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id,minimo'))).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock,sector_id'))).catch(()=>todos(pide('id,codigo,nombre,precio,imagen,stock')))}
  catch(e){$('u').textContent='No se pudo cargar el catálogo.';$('g').innerHTML='';$('info').hidden=false;return}
  // en oferta: se vende al precio de oferta y se guarda el de antes para mostrarlo tachado
  for(const p of P)if(p.oferta&&p.precio_oferta!=null&&+p.precio_oferta>0){p.antes=+p.precio;p.precio=+p.precio_oferta;p.of=true}
@@ -152,14 +159,15 @@ async function load(){
 const ult=p=>p.precio>0&&p.stock>0&&p.stock<=3&&!(+p.minimo>p.stock);
 const color=p=>p.of?' oferta':p.marca=='sube'?' sube':p.marca=='baja'?' baja':p.nv?' nuevo':p.ve?' vuelve':'';
 function r(){const w=norm($('q').value).split(/\s+/).filter(Boolean);
- const F=P.filter(p=>{const s=norm((p.codigo||'')+' '+p.nombre);return(!sec||(sec=='of'?p.of:sec=='nv'?p.nv:sec=='ve'?p.ve:p.sector_id==sec))&&w.every(x=>s.includes(x))});
+ // ESP: resultado de un código de barras o de una foto (lista fija, en ese orden). Se sale con "Ver todo" o escribiendo en el buscador.
+ const F=ESP?ESP.ids.map(id=>P.find(p=>p.id==id)).filter(Boolean):P.filter(p=>{const s=norm((p.codigo||'')+' '+p.nombre);return(!sec||(sec=='of'?p.of:sec=='nv'?p.nv:sec=='ve'?p.ve:p.sector_id==sec))&&w.every(x=>s.includes(x))});
  // Al entrar (sin búsqueda ni sector): primero OFERTAS, después NUEVOS, después VOLVIÓ A ENTRAR y después el resto,
  // cada grupo en orden alfabético. Lo que está sin stock va siempre al final.
- const dest=!sec&&!w.length,gr=p=>!(p.stock>0)?5:!dest?4:p.of?1:p.nv?2:p.ve?3:4;
+ const dest=!sec&&!w.length&&!ESP,gr=p=>ESP?4:!(p.stock>0)?5:!dest?4:p.of?1:p.nv?2:p.ve?3:4;
  F.sort((a,b)=>gr(a)-gr(b));
  const TIT={1:'🔥 Ofertas',2:'✨ Nuevos productos',3:'🚚 Volvió a entrar',4:'Todos los productos',5:'Sin stock por ahora'};
- FL=F;FL0=Math.max(0,F.findIndex(p=>gr(p)>=4));pintaAbc($('abc'),F);if(P.length)$('u').textContent=$('q').value.trim()||sec?`${F.length} de ${P.length}`:P.length+' productos';
- $('g').innerHTML=F.slice(0,lim).map((p,i)=>{const g=gr(p),g0=i?gr(F[i-1]):0;return(g!=g0&&(g<4||i>0)?`<h3 class="sep${g<4?' gt':''}">${TIT[g]}</h3>`:'')+`<article id="a${p.id}" class="card${p.stock>0?'':' agotado'}${color(p)}">
+ FL=F;FL0=Math.max(0,F.findIndex(p=>gr(p)>=4));pintaAbc($('abc'),F);if(P.length)$('u').textContent=$('q').value.trim()||sec||ESP?`${F.length} de ${P.length}`:P.length+' productos';
+ $('g').innerHTML=(ESP?`<h3 class="sep gt esp"><span>${esc(ESP.tit)}</span><button type="button" class="s" onclick="salirEsp()">Ver todo</button></h3>`:'')+F.slice(0,lim).map((p,i)=>{const g=gr(p),g0=i?gr(F[i-1]):0;return(!ESP&&g!=g0&&(g<4||i>0)?`<h3 class="sep${g<4?' gt':''}">${TIT[g]}</h3>`:'')+`<article id="a${p.id}" class="card${p.stock>0?'':' agotado'}${color(p)}">
   <div class="img">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="${esc(nom(p))}">`:'Sin imagen'}${p.of&&p.antes>p.precio?`<span class="pct">−${Math.max(1,Math.round((p.antes-p.precio)/p.antes*100))} %</span>`:''}${p.nv?'<span class="nvb">NUEVO</span>':''}${p.ve?'<span class="vlv">Volvió a entrar</span>':''}${ult(p)?`<span class="ult">¡Queda${p.stock>1?'n':''} ${fmt(p.stock)}!</span>`:''}</div>
   <div class="b">${p.codigo?`<span class="cod">${esc(p.codigo)}</span>`:''}<h2>${esc(nom(p))}</h2>${p.of?`<span class="antes">${money(p.antes)}</span>`:''}<span class="pr">${p.precio>0?money(p.precio):'Consultar precio'}</span>${p.of&&p.antes>p.precio?`<span class="ahorro">Ahorrás ${money(p.antes-p.precio)}</span>`:''}${ult(p)?'<span class="ultx">Últimas unidades</span>':p.precio>0&&p.stock>0?`<span class="stk">✔ ${fmt(p.stock)} disponibles</span>`:''}${p.minimo>0?`<span class="mn">Compra mínima: ${fmt(p.minimo)}</span>`:''}${!(p.precio>0)?'':p.stock>0?`<div class="add" id="k${p.id}">${ctrl(p.id)}</div>`:'<span class="sin">Sin stock</span>'}</div></article>`}).join('')
   ||`<p class="m" style="grid-column:1/-1">${P.length?'No hay productos que coincidan con la búsqueda.':'Todavía no hay productos en el catálogo.'}</p>`;
@@ -181,7 +189,26 @@ function pintaChips(){const hay=new Set(P.map(p=>p.sector_id)),L=SEC.filter(x=>h
  hh()}
 function eligeSec(id){sec=id;pintaChips();busca();$('chips').querySelector('.on')?.scrollIntoView({inline:'center',block:'nearest'})}
 // Buscar: muestra los resultados desde arriba y el contador de coincidencias
-function busca(){lim=48;r();$('qx').hidden=!$('q').value;if(scrollY>0)scrollTo(0,0)}
+function busca(){ESP=null;lim=48;r();$('qx').hidden=!$('q').value;if(scrollY>0)scrollTo(0,0)}
+/* ---------- buscar por código de barras y por foto ---------- */
+let ESP=null,VEC=null;
+const muestraEsp=(tit,ids)=>{ESP={tit,ids};$('q').value='';$('qx').hidden=true;lim=48;r();scrollTo(0,0)};
+function salirEsp(){ESP=null;r();scrollTo(0,0)}
+// Lee el código con la cámara (o escrito) y muestra el producto que lo tiene. También sirve tu código propio (A147).
+async function buscaBarras(){const c=await escanear();if(!c)return;const k=c.replace(/\s+/g,'').toUpperCase();
+ const L=P.filter(p=>String(p.barras||'').toUpperCase().split(/[\s,;]+/).includes(k)||String(p.codigo||'').trim().toUpperCase()==k);
+ if(L.length)return muestraEsp(`Código ${c}`,L.map(p=>p.id));
+ alert(`No encontramos el código ${c} en el catálogo.\n\nProbá buscando el producto por su nombre, o consultanos por WhatsApp.`)}
+// Compara la foto con las fotos del catálogo y muestra los 12 productos más parecidos
+async function buscaFoto(f){if(!f||!P.length)return;const g=$('g'),aviso=t=>g.innerHTML=`<p class="m" style="grid-column:1/-1;text-align:center">${esc(t)}</p>`;
+ ESP=null;scrollTo(0,0);aviso('Buscando productos parecidos a tu foto…');$('mas').hidden=true;
+ try{if(!VEC){const L=await todos(()=>sb.from('img_vec').select('producto_id,img,vec').order('producto_id'));VEC=new Map(L.map(x=>[x.producto_id,x]))}
+  const C=P.filter(p=>p.imagen&&VEC.get(p.id)?.img==p.imagen);
+  if(!C.length){r();return alert('La búsqueda por foto todavía no está lista. Buscá el producto por su nombre, por favor.')}
+  const h=await FOTO.huella(f,aviso);
+  const top=C.map(p=>({p,s:FOTO.parecido(h,FOTO.deTexto(VEC.get(p.id).vec))})).sort((a,b)=>b.s-a.s).slice(0,12);
+  muestraEsp('📷 Los más parecidos a tu foto',top.map(x=>x.p.id))}
+ catch(e){console.error(e);VEC=null;r();alert('No se pudo buscar con la foto. Revisá la conexión a internet y probá de nuevo.')}}
 // Altura de la cabecera, para que el buscador quede pegado justo debajo
 const hh=()=>{const d=document.documentElement.style;d.setProperty('--hh',document.querySelector('header').offsetHeight+'px');d.setProperty('--th',document.querySelector('.top').offsetHeight+8+'px')};hh();addEventListener('resize',hh);
 // El índice A-Z salta a la lista general (no a las ofertas/nuevos de arriba)

@@ -730,3 +730,23 @@ begin
   return 'Mensaje enviado. Si no te llega en unos segundos, revisa la clave y el número de chat.';
 end $$;
 revoke execute on function probar_telegram() from public, anon, authenticated;
+
+-- ===================== BUSCAR POR CÓDIGO DE BARRAS Y POR FOTO =====================
+-- barras: el código de barras del producto (se carga en la ficha, escribiéndolo o con la cámara).
+-- Se puede poner más de uno separado por espacios o comas (por ejemplo, de dos proveedores).
+alter table productos add column if not exists barras text;
+grant select (barras) on productos to anon;
+-- img_vec: la "huella" de la foto de cada producto, para buscar con una foto en el catálogo.
+-- La prepara Administración (botón "Preparar búsqueda por foto"); img es la foto con la que se hizo,
+-- así se rehace solo cuando la foto cambia. Va en una tabla aparte para no hacer pesada la lista de productos.
+create table if not exists img_vec(
+  producto_id bigint primary key references productos(id) on delete cascade,
+  img text not null,
+  vec text not null
+);
+alter table img_vec enable row level security;
+drop policy if exists "ver img_vec" on img_vec;
+drop policy if exists "admin img_vec" on img_vec;
+create policy "ver img_vec" on img_vec for select using (exists (select 1 from productos p where p.id = producto_id and p.activo and not p.borrado));
+create policy "admin img_vec" on img_vec for all to authenticated using (true) with check (true);
+grant select on img_vec to anon;

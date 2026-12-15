@@ -264,3 +264,12 @@ Cotizador de mosquiteros corredizos de una hoja (Módena, A30, A40, Rotonda, Her
 - **Historial**: debajo de Todos / Sin entregar / Entregados hay otra barra: **Todos los días · Mar · Mié · Jue · Vie · Sin día**. Se combina con las otras (ej. "Sin entregar" + "Jue" = lo que falta entregar el jueves). Cada presupuesto muestra 🚚 y el día del cliente; tocándolo se cambia. Los que no tienen día muestran "+ día".
 - **Caja > Ver cliente**: también se puede cambiar el día ahí.
 - En la base: columna `dia_entrega` en la tabla `clientes` (ya cargada en Supabase).
+
+## Buscar por código de barras y por foto — 15/12/2026
+En el buscador del catálogo hay dos botones nuevos. Los dos son gratis y funcionan en el mismo teléfono o computadora.
+- **Código de barras** (botón con rayitas): abre la cámara y lee el código. Si la cámara no se puede usar, se puede escribir el número. También encuentra tu código propio (A147).
+  - El código de barras de cada producto se carga en **Administración > ficha del producto > Código de barras**, escribiéndolo o con **📷 Escanear**. Si tiene más de uno (por ejemplo, de dos proveedores), van separados por un espacio.
+- **Foto** (📷): el cliente saca una foto o elige una de la galería, y el catálogo muestra los 12 productos más parecidos según las fotos del catálogo. **Ver todo** vuelve a la lista normal.
+  - Usa una inteligencia artificial gratuita (CLIP) que corre en el navegador. La primera vez se descarga (unos 55 MB) y queda guardada.
+  - Antes hay que tocar **Productos > 📷 Preparar búsqueda por foto**, que prepara cada foto. Hay que tocarlo de nuevo cuando agregues o cambies fotos (solo prepara las nuevas).
+  - Archivos: `escaner.js` (lector de códigos) y `buscar-foto.js` (búsqueda por foto). En la base: columna `barras` en `productos` y tabla `img_vec` (ejecutar otra vez `supabase.sql`).
