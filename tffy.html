@@ -36,8 +36,10 @@ function pintaNombre() {
   const n = BOT.nombre();
   document.title = n + " · ¿Cómo puedo ayudarte?";
   document.getElementById("bn").textContent = n;
-  const av = document.getElementById("av"), i = BOT.iniciales(n);
-  av.textContent = i; av.style.fontSize = i.length > 3 ? ".68rem" : "";
+  BOT.pintaAvatar(document.getElementById("av"));
+  // color propio (solo en el teléfono donde se eligió, en Administración > Bot)
+  const c = BOT.color(), s = document.documentElement.style;
+  if (c) { s.setProperty("--acc", c); s.setProperty("--yo", c); } else { s.removeProperty("--acc"); s.removeProperty("--yo"); }
 }
 function renombrar() {
   const t = prompt(`¿Cómo querés que me llame? (hasta 20 letras)\nDejalo vacío para volver a "${BOT.DEF}".`, BOT.nombre());

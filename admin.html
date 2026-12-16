@@ -74,7 +74,7 @@ dialog{overflow:auto}
 @media(max-width:520px){#hfil button,#hdia button{font-size:14px;padding:7px 8px}}
 </style></head><body>
 <header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><b>Administración</b></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
-<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="anch" class="s hide-sm" title="Cambiar el ancho de la página" onclick="ancho(1)">↔ Normal</button><a class="btn s" href="./">Ver catálogo</a><button id="out" class="s" hidden onclick="salir()">Salir</button></div></header>
+<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="anch" class="s hide-sm" title="Cambiar el ancho de la página" onclick="ancho(1)">↔ Normal</button><a class="btn s" href="./">Ver catálogo</a><a class="btn s" href="tffy.html" id="hbot" title="Abrir el bot de ayuda">💬 ¿Cómo puedo ayudarte?</a><button id="out" class="s" hidden onclick="salir()">Salir</button></div></header>
 <main>
 <form id="login" class="c" hidden onsubmit="login(event)">
  <h2>Iniciar sesión</h2>
@@ -85,7 +85,7 @@ dialog{overflow:auto}
 </form>
 
 <div id="app" hidden>
-<div class="tabs"><button data-t="prod" class="on" onclick="tab('prod')">Productos</button><button data-t="pres" onclick="tab('pres')">Nuevo presupuesto <span id="nl" class="tag" hidden></span></button><button data-t="web" onclick="tab('web')">Pedidos web <span id="nw" class="tag nw" hidden></span></button><button data-t="hist" onclick="tab('hist')">Historial</button><button data-t="ped" onclick="tab('ped')">Pedido</button><button data-t="rec" onclick="tab('rec')">Recepción</button><button data-t="caja" onclick="tab('caja')">Caja</button><button data-t="mos" onclick="tab('mos')">Mosquiteros</button></div>
+<div class="tabs"><button data-t="prod" class="on" onclick="tab('prod')">Productos</button><button data-t="pres" onclick="tab('pres')">Nuevo presupuesto <span id="nl" class="tag" hidden></span></button><button data-t="web" onclick="tab('web')">Pedidos web <span id="nw" class="tag nw" hidden></span></button><button data-t="hist" onclick="tab('hist')">Historial</button><button data-t="ped" onclick="tab('ped')">Pedido</button><button data-t="rec" onclick="tab('rec')">Recepción</button><button data-t="caja" onclick="tab('caja')">Caja</button><button data-t="mos" onclick="tab('mos')">Mosquiteros</button><button data-t="bot" onclick="tab('bot')">Bot <span id="nbot" class="tag" hidden></span></button></div>
 
 <section id="t-prod" class="con-abc"><nav class="abc" id="abc" aria-label="Índice alfabético"></nav>
  <div class="top"><div class="bus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -243,6 +243,28 @@ dialog{overflow:auto}
   <div id="cjgas" hidden></div><p class="m" id="cjsem" style="font-size:13px;margin:6px 0"></p><div class="w"><table><tbody id="cjmov"></tbody></table></div></div>
  <div class="c r" style="align-items:center"><span class="m" style="flex:1;min-width:200px">Lo que entra se divide por <input id="cjdiv" inputmode="decimal" style="width:70px;display:inline-block" onchange="guardaDivisor()"> para separar capital y ganancia.</span><button class="s" onclick="abreCaja('inicial')">Poner la caja en 0 / corregir saldo</button></div>
  <p class="m"><b>Cómo funciona:</b> todo lo que entra se divide: una parte va al capital (solo para comprar mercadería) y el resto a la ganancia (de ahí salen gastos y retiros). El costo de lo vendido se cuenta solo desde los presupuestos; lo que tenga compra por cantidad va en Plata a separar. Si cargaste algo mal, bórralo con ✕ y se corrige todo. La cuenta es una estimación porque el porcentaje real cambia en cada producto.</p>
+</section>
+<section id="t-bot" hidden>
+ <div class="c"><b>Mi bot</b> <span class="m">— solo en este teléfono. Los clientes no ven estos cambios.</span>
+  <div class="r" style="gap:14px;margin-top:10px;align-items:center;flex-wrap:wrap">
+   <div id="bav" style="width:64px;height:64px;border-radius:50%;background:#fff;color:#5b21b6;display:grid;place-items:center;font-weight:800;font-size:18px;border:4px solid #5b21b6;flex:none"></div>
+   <div style="display:grid;gap:8px;flex:1;min-width:220px">
+    <label>Nombre del bot<input id="bnom" maxlength="20" placeholder="TFFY" autocomplete="off"></label>
+    <div class="r" style="gap:8px;flex-wrap:wrap"><label class="btn s" style="cursor:pointer">🖼️ Elegir imagen<input id="bimg" type="file" accept="image/*" hidden onchange="botImagen(this.files[0]);this.value=''"></label>
+     <button type="button" class="s" id="bqimg" onclick="botImagen(null)">Quitar imagen</button>
+     <label class="r" style="gap:6px;align-items:center">Color <input id="bcol" type="color" value="#5b21b6" style="width:56px!important;min-width:0;flex:none;height:34px;padding:2px" oninput="pintaBot()"></label></div>
+   </div></div>
+  <div class="r" style="gap:8px;margin-top:10px"><button type="button" onclick="guardaBot()">Guardar mi bot</button><button type="button" class="s" onclick="botDeSiempre()">Volver a lo de siempre</button><a class="btn s" href="tffy.html">Ver cómo queda</a></div>
+ </div>
+ <div class="c" id="bsin" hidden><b>Preguntas que el bot no supo contestar</b> <span class="m" id="bsinn"></span><div id="bsinl" style="margin-top:8px"></div></div>
+ <div class="c"><b id="bft">Agregar una pregunta</b> <span class="m">— la ven todos los clientes</span>
+  <div style="display:grid;gap:8px;margin-top:8px">
+   <label>Pregunta<input id="bpq" maxlength="200" placeholder="¿Hacen envíos a domicilio?" autocomplete="off"></label>
+   <label>Respuesta<textarea id="bpr" rows="4" maxlength="2000" placeholder="Sí, entregamos los días…"></textarea></label>
+   <label>Otras palabras con las que la pueden preguntar <span class="m">(opcional)</span><input id="bpc" maxlength="300" placeholder="envio delivery domicilio llevan" autocomplete="off"></label>
+   <div class="r" style="gap:8px"><button type="button" id="bpg" onclick="guardaPreg()">Agregar pregunta</button><button type="button" class="s" id="bpx" hidden onclick="limpiaPreg()">Cancelar</button></div>
+  </div></div>
+ <div class="c"><b>Preguntas del bot</b> <span class="m" id="bpn"></span><div id="bpl" style="margin-top:8px"></div></div>
 </section>
 <section id="t-rec" hidden>
  <div class="c"><b>Comparar lo que pedimos con lo que llegó</b>
@@ -422,7 +444,7 @@ function msgDlg(t,modo,def){const r=MSGQ.then(()=>new Promise(ok=>{const d=$('dm
  d.showModal();(modo=='pide'?i:si).focus();if(modo=='pide')i.select()}));MSGQ=r.catch(()=>{});return r}
 const avisa=t=>{msgDlg(String(t??''),'avisa')},confirma=t=>msgDlg(String(t??''),'confirma'),pide=(t,d)=>msgDlg(String(t??''),'pide',d);
 </script>
-<script src="config.js"></script><script src="escaner.js"></script><script src="buscar-foto.js"></script>
+<script src="config.js"></script><script src="escaner.js"></script><script src="buscar-foto.js"></script><script src="bot-nombre.js"></script>
 <script>
 // El link del email de recuperación vuelve con "type=recovery" en la dirección (se mira antes de que Supabase la limpie)
 const RECUP=/type=recovery|error_code=otp_expired/.test(location.hash+location.search);
@@ -500,7 +522,42 @@ async function nuevaClave(e){e.preventDefault();const a=$('pw1').value;if(a!==$(
  const b=e.submitter;b.disabled=true;const{error}=await sb.auth.updateUser({password:a});b.disabled=false;
  if(error)return avisa(/different|same/i.test(error.message)?'La contraseña nueva tiene que ser distinta de la anterior.':/session|expired|invalid/i.test(error.message)?'El link venció. Pide otro con "¿Olvidaste tu contraseña?".':error.message);
  $('dpw').close();$('pw1').value=$('pw2').value='';history.replaceState(null,'',location.pathname);toast('Contraseña cambiada. Ya estás dentro del panel.')}
-function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$('t-prod').hidden=t!='prod';$('t-pres').hidden=t!='pres';$('t-hist').hidden=t!='hist';$('t-ped').hidden=t!='ped';$('t-web').hidden=t!='web';$('t-mos').hidden=t!='mos';$('t-rec').hidden=t!='rec';$('t-caja').hidden=t!='caja';if(t=='caja')cargaCaja();if(t=='mos')abrirMq();if(t=='web')cargaWeb();if(t=='hist')cargaHist();if(t=='ped')cargaPedido()}
+/* ---------- bot de ayuda ---------- */
+// "Mi bot": nombre, imagen y color guardados SOLO en este navegador (bot-nombre.js). Las preguntas van a Supabase (tffy_preguntas) y las ven todos.
+let BOTIMG=null,PREG=[],BPED=null,SINR=null;
+function abrirBot(){$('bnom').value=localStorage.getItem('bot_nombre')||'';$('bnom').placeholder=BOT.DEF;BOTIMG=BOT.imagen();$('bcol').value=BOT.color()||'#5b21b6';pintaBot();cargaPreg()}
+function pintaBot(){const a=$('bav'),n=$('bnom').value.trim()||BOT.DEF,c=$('bcol').value;a.style.borderColor=c;a.style.color=c;a.textContent='';$('bqimg').hidden=!BOTIMG;
+ if(BOTIMG){const g=document.createElement('img');g.src=BOTIMG;g.alt='';g.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';a.append(g)}else a.textContent=BOT.iniciales(n)}
+// Achica la imagen a 160×160 (recortada al centro) para que entre en la memoria del teléfono
+function botImagen(f){if(!f){BOTIMG='';return pintaBot()}const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const S=160,c=document.createElement('canvas');c.width=c.height=S;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);BOTIMG=c.toDataURL('image/jpeg',.85);pintaBot()};
+ im.onerror=()=>{URL.revokeObjectURL(u);avisa('No se pudo abrir esa imagen.')};im.src=u}
+function guardaBot(){const ok=BOT.cambia($('bnom').value)!==null&&BOT.ponImagen(BOTIMG||'')&&BOT.ponColor($('bcol').value.toLowerCase()=='#5b21b6'?'':$('bcol').value);
+ if(!ok)return avisa('No se pudo guardar en este teléfono (puede que la imagen sea muy pesada).');pintaHbot();toast('Listo, tu bot quedó guardado en este teléfono')}
+async function botDeSiempre(){if(!await confirma('¿Volver al bot de siempre en este teléfono? (nombre '+BOT.DEF+', sin imagen y color violeta)'))return;BOT.cambia('');BOT.ponImagen('');BOT.ponColor('');abrirBot();pintaHbot();toast('Listo')}
+function pintaHbot(){const a=$('hbot');if(!a)return;a.title='Abrir el bot de ayuda ('+BOT.nombre()+')';a.textContent='';
+ if(BOT.imagen()){const g=document.createElement('img');g.src=BOT.imagen();g.alt='';g.style.cssText='width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:-5px;margin-right:4px';a.append(g,'¿Cómo puedo ayudarte?')}else a.textContent='💬 ¿Cómo puedo ayudarte?'}
+async function cargaPreg(){const[a,b]=await Promise.all([sb.from('tffy_preguntas').select('*').order('orden').order('id'),sb.from('tffy_sin_respuesta').select('id,texto,fecha').eq('estado','nueva').order('fecha',{ascending:false}).limit(100)]);
+ if(a.error)return avisa(msg(a.error));PREG=a.data;pintaPreg();SINR=b.error?[]:b.data;pintaSin()}
+function pintaPreg(){$('bpn').textContent='('+PREG.length+')';$('bpl').innerHTML=PREG.map(p=>`<div style="border-top:1px solid var(--b);padding:8px 0;${p.activo?'':'opacity:.55'}"><b>${esc(p.pregunta)}</b>${p.activo?'':' <span class="tag">oculta</span>'}<div class="m" style="white-space:pre-line;margin:4px 0">${esc(p.respuesta)}</div>
+ <div class="r" style="gap:6px;flex-wrap:wrap"><button type="button" class="s" onclick="editaPreg(${p.id})">✏️ Editar</button><button type="button" class="s" onclick="ocultaPreg(${p.id})">${p.activo?'Ocultar':'Mostrar'}</button><button type="button" class="s" onclick="borraPreg(${p.id})">🗑️ Borrar</button></div></div>`).join('')||'<p class="m">Todavía no hay preguntas.</p>'}
+function pintaSin(){const n=SINR.length;$('bsin').hidden=!n;$('nbot').hidden=!n;$('nbot').textContent=n;$('bsinn').textContent='('+n+')';
+ $('bsinl').innerHTML=SINR.map(r=>`<div class="r" style="gap:6px;align-items:center;border-top:1px solid var(--b);padding:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:160px">“${esc(r.texto)}” <span class="m">${new Date(r.fecha).toLocaleDateString('es-AR')}</span></span><button type="button" class="s" onclick="respondeSin(${r.id})">Responder</button><button type="button" class="s" onclick="marcaSin(${r.id},'descartada')">Descartar</button></div>`).join('')}
+function respondeSin(id){const r=SINR.find(x=>x.id==id);limpiaPreg();BPED={sin:id};$('bpq').value=r.texto;$('bft').textContent='Responder la pregunta';$('bpx').hidden=false;$('bpr').focus();$('bpr').scrollIntoView({block:'center'})}
+async function marcaSin(id,e){const{error}=await sb.from('tffy_sin_respuesta').update({estado:e}).eq('id',id);if(error)return avisa(msg(error));SINR=SINR.filter(x=>x.id!=id);pintaSin()}
+function editaPreg(id){const p=PREG.find(x=>x.id==id);BPED={id};$('bpq').value=p.pregunta;$('bpr').value=p.respuesta;$('bpc').value=p.claves||'';$('bft').textContent='Editar la pregunta';$('bpg').textContent='Guardar cambios';$('bpx').hidden=false;$('bpq').scrollIntoView({block:'center'});$('bpq').focus()}
+function limpiaPreg(){BPED=null;['bpq','bpr','bpc'].forEach(i=>$(i).value='');$('bft').textContent='Agregar una pregunta';$('bpg').textContent='Agregar pregunta';$('bpx').hidden=true}
+async function guardaPreg(){const q=$('bpq').value.trim(),r=$('bpr').value.trim(),c=$('bpc').value.trim();if(!q||!r)return avisa('Escribí la pregunta y la respuesta.');
+ const o={pregunta:q,respuesta:r,claves:c||null};let e;
+ if(BPED?.id)({error:e}=await sb.from('tffy_preguntas').update(o).eq('id',BPED.id));
+ else{o.orden=Math.max(0,...PREG.map(p=>p.orden||0))+1;({error:e}=await sb.from('tffy_preguntas').insert(o))}
+ if(e)return avisa(msg(e));const sin=BPED?.sin;const nueva=!BPED?.id;limpiaPreg();if(sin)await marcaSin(sin,'cargada');await cargaPreg();toast(nueva?'Pregunta agregada: ya la ven los clientes':'Cambios guardados')}
+async function ocultaPreg(id){const p=PREG.find(x=>x.id==id);const{error}=await sb.from('tffy_preguntas').update({activo:!p.activo}).eq('id',id);if(error)return avisa(msg(error));p.activo=!p.activo;pintaPreg()}
+async function borraPreg(id){const p=PREG.find(x=>x.id==id);if(!await confirma('¿Borrar la pregunta "'+p.pregunta+'"? No se puede deshacer. (Si solo querés que no aparezca, usá Ocultar.)'))return;
+ const{error}=await sb.from('tffy_preguntas').delete().eq('id',id);if(error)return avisa(msg(error));PREG=PREG.filter(x=>x.id!=id);pintaPreg()}
+pintaHbot();
+
+function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$('t-prod').hidden=t!='prod';$('t-pres').hidden=t!='pres';$('t-hist').hidden=t!='hist';$('t-ped').hidden=t!='ped';$('t-web').hidden=t!='web';$('t-mos').hidden=t!='mos';$('t-rec').hidden=t!='rec';$('t-caja').hidden=t!='caja';$('t-bot').hidden=t!='bot';if(t=='bot')abrirBot();if(t=='caja')cargaCaja();if(t=='mos')abrirMq();if(t=='web')cargaWeb();if(t=='hist')cargaHist();if(t=='ped')cargaPedido()}
 
 /* ---------- productos ---------- */
 async function load(silencio){try{const cv=await sb.from('cambios').select('ts').eq('id',1).maybeSingle();P=await todos(()=>sb.from('productos').select('*').order('nombre'));VER_DB=cv.data?.ts||VER_DB;CARGADO=new Date()}catch(e){if(silencio)throw e;return avisa(msg(e))}

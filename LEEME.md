@@ -278,3 +278,9 @@ En el buscador del catálogo hay dos botones nuevos. Los dos son gratis y funcio
 - El botón del catálogo ahora dice **💬 ¿Cómo puedo ayudarte?**.
 - Cada cliente le puede cambiar el nombre al bot con el lápiz ✏️ que está al lado del nombre; queda guardado en su teléfono. El círculo violeta muestra las letras del nombre (DEC, TFFY, PEPE, "Don Pepe" → DP). Si lo deja vacío, vuelve al nombre de siempre.
 - Nombre de siempre: **DEC** para los clientes y **TFFY** en el teléfono o la computadora donde está abierta la sesión de Administración (vos también lo podés cambiar con el lápiz). Los dos se cambian en `bot-nombre.js`.
+
+## Pestaña "Bot" en Administración — 15/12/2026
+- **Mi bot** (solo en ese teléfono, los clientes no lo ven): nombre, imagen para el círculo y color. "Volver a lo de siempre" lo deja como estaba.
+- **Preguntas del bot** (las ven todos): agregar, editar, ocultar o borrar preguntas con su respuesta. "Otras palabras" ayuda a que el bot la encuentre aunque la pregunten distinto.
+- **Preguntas que el bot no supo contestar**: aparecen arriba con un número en la pestaña; "Responder" arma la pregunta para cargarle la respuesta.
+- En el encabezado de Administración hay un botón "💬 ¿Cómo puedo ayudarte?" que abre el bot.
