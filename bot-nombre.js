@@ -21,7 +21,9 @@ window.BOT=(function(){
  const json=k=>{try{return JSON.parse(lee(k)||'{}')||{}}catch{return{}}};
  // Copias de lo último que vino de Supabase, para mostrar todo al instante
  let REF=json(KR),ADM=json(KA);
- const ref=()=>({nombre:limpia(REF.nombre)||NOMBRE_CLIENTES,img:okImg(REF.img),color:okCol(REF.color),frase:String(REF.frase||'').trim()});
+ const ref=()=>({nombre:limpia(REF.nombre)||NOMBRE_CLIENTES,img:okImg(REF.img),color:okCol(REF.color),frase:String(REF.frase||'').trim(),colores:colores(REF.colores)});
+ // Colores del fondo de la frase del día ("#aaaaaa,#bbbbbb,…"); vacío = el arcoíris de siempre
+ function colores(v){return String(v||'').split(',').map(okCol).filter(Boolean).slice(0,5)}
  const adm=()=>({nombre:limpia(ADM.nombre)||NOMBRE_ADMIN,img:okImg(ADM.img),color:okCol(ADM.color),frases:(Array.isArray(ADM.frases)?ADM.frases:[]).map(String).filter(Boolean)});
  const DEF=()=>esAdmin?NOMBRE_ADMIN:ref().nombre;
  const nombre=()=>esAdmin?adm().nombre:(comoCliente?'':limpia(lee(K)))||ref().nombre;
@@ -36,8 +38,8 @@ window.BOT=(function(){
   if(im){const g=document.createElement('img');g.src=im;g.alt='';g.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%;display:block';el.style.padding='0';el.style.overflow='hidden';el.append(g)}
   else{el.textContent=i;if(i.length>3)el.style.fontSize='.68rem'}}
  // Trae de Supabase el bot de los clientes y la frase del día. Devuelve true si algo cambió.
- async function actualiza(url,key){try{const r=await fetch(url+'/rest/v1/tffy_config?select=bot_nombre,bot_img,bot_color,frase&id=eq.1',{headers:{apikey:key,Authorization:'Bearer '+key}});
-  if(!r.ok)return false;const d=(await r.json())[0]||{};const n={nombre:d.bot_nombre||'',img:d.bot_img||'',color:d.bot_color||'',frase:d.frase||''};
+ async function actualiza(url,key){try{const r=await fetch(url+'/rest/v1/tffy_config?select=bot_nombre,bot_img,bot_color,frase,frase_colores&id=eq.1',{headers:{apikey:key,Authorization:'Bearer '+key}});
+  if(!r.ok)return false;const d=(await r.json())[0]||{};const n={nombre:d.bot_nombre||'',img:d.bot_img||'',color:d.bot_color||'',frase:d.frase||'',colores:d.frase_colores||''};
   const antes=JSON.stringify(REF);REF=n;const s=JSON.stringify(n);pon(KR,s);return antes!==s}catch{return false}}
  // Trae el bot administrativo (necesita el cliente de Supabase con la sesión abierta). Devuelve true si algo cambió.
  async function actualizaAdmin(sb){if(!esAdmin||!sb)return false;try{const{data,error}=await sb.from('bot_admin').select('nombre,img,color,frases').eq('id',1).maybeSingle();
@@ -46,7 +48,8 @@ window.BOT=(function(){
  // Para Administración: guarda la copia local después de cambiar el bot administrativo
  function ponAdmin(n){ADM={...ADM,...n};pon(KA,JSON.stringify(ADM))}
  // Frase del día: los iconos (emojis) van en <span class="emo"> para que salten; si no tiene ninguno, se agrega 🔥 adelante
- function pintaFrase(el,t){t=String(t||'').trim();el.textContent='';if(!t)return;const re=/(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*)/gu;
+ function pintaFrase(el,t,cols=ref().colores){t=String(t||'').trim();el.textContent='';
+  el.style.backgroundImage=cols.length>1?`linear-gradient(100deg,${[...cols,cols[0]].join(',')})`:cols.length?`linear-gradient(${cols[0]},${cols[0]})`:'';if(!t)return;const re=/(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*)/gu;
   if(!re.test(t))t='🔥 '+t;re.lastIndex=0;let k=0;t.split(re).forEach((p,i)=>{if(!p)return;if(i%2){const s=document.createElement('span');s.className='emo';s.style.animationDelay=(k++*.15)+'s';s.textContent=p;el.append(s)}else el.append(p)})}
  return{pintaFrase,nombre,iniciales,cambia,DEF,esAdmin,comoCliente,imagen,color,ref,adm,frase:()=>ref().frase,frases:()=>adm().frases,pintaAvatar,actualiza,actualizaAdmin,ponAdmin,okImg,okCol,
   NOMBRE_ADMIN,NOMBRE_CLIENTES}})();

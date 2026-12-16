@@ -769,3 +769,7 @@ revoke all on bot_admin, bot_admin_fondos from anon;
 grant select, insert, update, delete on bot_admin, bot_admin_fondos to authenticated;
 create policy "solo admin bot_admin" on bot_admin for all to authenticated using (true) with check (true);
 create policy "solo admin bot_admin_fondos" on bot_admin_fondos for all to authenticated using (true) with check (true);
+
+-- Colores del fondo de la frase del día ("#aaaaaa,#bbbbbb,#cccccc"; vacío = arcoíris)
+alter table tffy_config add column if not exists frase_colores text;
+alter table tffy_config add constraint tffy_config_frase_colores_ok check (frase_colores is null or frase_colores ~ '^(#[0-9a-fA-F]{6})(,#[0-9a-fA-F]{6}){0,4}$') not valid;

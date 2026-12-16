@@ -254,6 +254,12 @@ dialog{overflow:auto}
   <textarea id="bfrase" rows="2" maxlength="140" placeholder="Tu negocio crece con cada pedido. ¡Vamos por más!" style="margin-top:8px" oninput="pintaFrn()"></textarea>
   <div class="m" style="margin:6px 0 4px">Tocá un icono para agregarlo donde está el cursor:</div>
   <div id="bemo" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+  <div class="m" style="margin:10px 0 4px">Colores del fondo de la frase:</div>
+  <div id="bfcp" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"></div>
+  <div class="r" style="gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap"><span class="m">O elegí vos:</span>
+   <input type="color" id="bfc1" style="width:46px!important;min-width:0;flex:none;height:32px;padding:2px" oninput="fraseColorMano()">
+   <input type="color" id="bfc2" style="width:46px!important;min-width:0;flex:none;height:32px;padding:2px" oninput="fraseColorMano()">
+   <input type="color" id="bfc3" style="width:46px!important;min-width:0;flex:none;height:32px;padding:2px" oninput="fraseColorMano()"></div>
   <div class="m" style="margin:8px 0 4px">Así la ven los clientes:</div>
   <div style="background:#0d0d0d;border-radius:10px;padding:10px"><span id="bfprev" class="frase-dia"></span></div>
   <div class="r" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" onclick="guardaFrase()">Guardar frase</button><button type="button" class="s" onclick="$('bfrase').value='';guardaFrase()">Quitar frase</button><span class="m" id="bfrn"></span></div>
@@ -465,7 +471,7 @@ function msgDlg(t,modo,def){const r=MSGQ.then(()=>new Promise(ok=>{const d=$('dm
  d.showModal();(modo=='pide'?i:si).focus();if(modo=='pide')i.select()}));MSGQ=r.catch(()=>{});return r}
 const avisa=t=>{msgDlg(String(t??''),'avisa')},confirma=t=>msgDlg(String(t??''),'confirma'),pide=(t,d)=>msgDlg(String(t??''),'pide',d);
 </script>
-<script src="config.js"></script><script src="escaner.js"></script><script src="buscar-foto.js"></script><script src="bot-nombre.js?v=4"></script>
+<script src="config.js"></script><script src="escaner.js"></script><script src="buscar-foto.js"></script><script src="bot-nombre.js?v=5"></script>
 <script>
 // El link del email de recuperación vuelve con "type=recovery" en la dirección (se mira antes de que Supabase la limpie)
 const RECUP=/type=recovery|error_code=otp_expired/.test(location.hash+location.search);
@@ -558,8 +564,8 @@ function botVista(v){BV=v;$('bsel-a').className=v=='a'?'':'s';$('bsel-c').classN
  const d=A?{n:BADM.nombre,i:BADM.img,c:BADM.color}:{n:BCLI.bot_nombre,i:BCLI.bot_img,c:BCLI.bot_color};
  $('bnom').value=d.n||'';BOTIMG=BOT.okImg(d.i);$('bcol').value=BOT.okCol(d.c)||BCOL;
  limpiaPreg();pintaBot();pintaPreg();pintaSin();pintaFondos();pintaFrases()}
-async function abrirBot(){const[a,b,c,d,e]=await Promise.all([sb.from('tffy_preguntas').select('*').order('orden').order('id'),sb.from('tffy_sin_respuesta').select('id,texto,fecha').eq('estado','nueva').order('fecha',{ascending:false}).limit(100),sb.from('tffy_config').select('bot_nombre,bot_img,bot_color,frase').eq('id',1).maybeSingle(),sb.from('bot_admin').select('*').eq('id',1).maybeSingle(),sb.from('bot_admin_fondos').select('id,img').order('orden').order('id')]);
- if(a.error)return avisa(msg(a.error));PREG=a.data;SINR=b.error?[]:b.data;BCLI=c.data||{};BADM=d.data||{};FONDOS=e.data||[];$('bfrase').value=BCLI.frase||'';pintaFrn();botVista(BV)}
+async function abrirBot(){const[a,b,c,d,e]=await Promise.all([sb.from('tffy_preguntas').select('*').order('orden').order('id'),sb.from('tffy_sin_respuesta').select('id,texto,fecha').eq('estado','nueva').order('fecha',{ascending:false}).limit(100),sb.from('tffy_config').select('bot_nombre,bot_img,bot_color,frase,frase_colores').eq('id',1).maybeSingle(),sb.from('bot_admin').select('*').eq('id',1).maybeSingle(),sb.from('bot_admin_fondos').select('id,img').order('orden').order('id')]);
+ if(a.error)return avisa(msg(a.error));PREG=a.data;SINR=b.error?[]:b.data;BCLI=c.data||{};BADM=d.data||{};FONDOS=e.data||[];$('bfrase').value=BCLI.frase||'';FCOL=BCLI.frase_colores?BCLI.frase_colores.split(','):null;pintaFcol();pintaFrn();botVista(BV)}
 // Lo que vino del bot administrativo queda copiado en este teléfono (para el botón del encabezado y el catálogo)
 function copiaAdm(){BOT.ponAdmin({nombre:BADM.nombre||'',img:BADM.img||'',color:BADM.color||'',frases:BADM.frases||[]});pintaHbot()}
 // Al entrar: trae el bot administrativo. Si todavía está vacío y en esta compu había uno guardado (versión anterior), lo sube.
@@ -587,14 +593,21 @@ function irFraseDia(){BV='c';tab('bot');setTimeout(()=>{$('bfrase').scrollIntoVi
 function irMiBot(){BV='a';tab('bot');scrollTo({top:0,behavior:'smooth'})}
 function pintaHbot(){const a=$('hbot');if(!a)return;a.title='Editar tu bot administrativo ('+BOT.nombre()+')';a.textContent='';
  if(BOT.imagen()){const g=document.createElement('img');g.src=BOT.imagen();g.alt='';g.style.cssText='width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:-5px;margin-right:4px';a.append(g,'¿Cómo puedo ayudarte?')}else a.textContent='💬 ¿Cómo puedo ayudarte?'}
-function pintaFrn(){const t=$('bfrase').value.trim(),g=(BCLI.frase||'')==t;$('bfrn').textContent=!t?(g?'Sin frase: no se muestra nada':'Sin guardar'):(g?'Se está mostrando':'Sin guardar: tocá Guardar frase');
- const p=$('bfprev');BOT.pintaFrase(p,t);p.hidden=!t;p.parentElement.hidden=!t;pintaEmo()}
+function pintaFrn(){const t=$('bfrase').value.trim(),g=(BCLI.frase||'')==t&&(BCLI.frase_colores||'')==(FCOL?FCOL.join(','):'');$('bfrn').textContent=!t?(g?'Sin frase: no se muestra nada':'Sin guardar'):(g?'Se está mostrando':'Sin guardar: tocá Guardar frase');
+ const p=$('bfprev');BOT.pintaFrase(p,t,FCOL||[]);p.hidden=!t;p.parentElement.hidden=!t;pintaEmo()}
+// Colores del fondo de la frase: combinaciones listas o 3 colores elegidos a mano. null = arcoíris de siempre
+let FCOL=null;
+const FPAL=[['🌈 Arcoíris',null],['🔥 Fuego',['#facc15','#f97316','#dc2626']],['🌊 Mar',['#06b6d4','#2563eb','#7c3aed']],['🌿 Selva',['#84cc16','#16a34a','#0d9488']],['💖 Rosa',['#f472b6','#db2777','#9333ea']],['🏆 Dorado',['#fde047','#f59e0b','#b45309']],['🖤 Noche',['#334155','#0f172a','#7c3aed']],['❤️ Rojo',['#dc2626','#dc2626','#dc2626']]];
+function pintaFcol(){const d=$('bfcp');if(!d.childElementCount)FPAL.forEach(([n,c])=>{const b=document.createElement('button');b.type='button';b.className='s';b.textContent=n;b.style.cssText='padding:5px 10px;border-width:2px;'+(c?`background:linear-gradient(100deg,${c.join(',')});color:#fff;text-shadow:0 1px 2px #0008`:'background:linear-gradient(100deg,#f59e0b,#ef4444,#ec4899,#8b5cf6,#06b6d4);color:#fff;text-shadow:0 1px 2px #0008');b.onclick=()=>{FCOL=c&&[...c];pintaFcol();pintaFrn()};d.append(b)});
+ const k=FCOL?FCOL.join(','):'';[...d.children].forEach((b,i)=>b.style.borderColor=((FPAL[i][1]||[]).join(',')==k)?'#fff':'transparent');
+ const c=FCOL||['#f59e0b','#ec4899','#06b6d4'];['bfc1','bfc2','bfc3'].forEach((id,i)=>$(id).value=c[i]||c[c.length-1])}
+function fraseColorMano(){FCOL=['bfc1','bfc2','bfc3'].map(id=>$(id).value);pintaFcol();pintaFrn()}
 // Iconos para la frase del día: se insertan donde está el cursor
 const EMOS='🔥 🔑 🔧 🔨 🪛 🪚 ⚙️ 🔩 🧰 🏠 🏗️ 🧱 🎨 🖌️ 💡 ⚡ 💧 🚚 📦 🛒 💰 💵 🎁 🎉 ⭐ ✨ 🌟 💪 👍 👏 ❤️ ✅ 🏆 🚀 ⏰ 📣 🙌 😀'.split(' ');
 function pintaEmo(){const d=$('bemo');if(d.childElementCount)return;EMOS.forEach(e=>{const b=document.createElement('button');b.type='button';b.className='s';b.textContent=e;b.style.cssText='font-size:20px;padding:4px 8px;line-height:1';b.title='Agregar '+e;b.onclick=()=>ponEmo(e);d.append(b)})}
 function ponEmo(e){const t=$('bfrase'),i=t.selectionStart??t.value.length,j=t.selectionEnd??i,v=t.value,a=(i>0&&!/\s$/.test(v.slice(0,i))?' ':'')+e+(/^\s/.test(v.slice(j))||j>=v.length?'':' ');
  if((v.slice(0,i)+a+v.slice(j)).length>t.maxLength)return toast('La frase ya está muy larga');t.value=v.slice(0,i)+a+v.slice(j);const k=i+a.length;t.focus();t.setSelectionRange(k,k);pintaFrn()}
-async function guardaFrase(){const t=$('bfrase').value.replace(/\s+/g,' ').trim();const{error}=await sb.from('tffy_config').update({frase:t||null}).eq('id',1);if(error)return avisa(msg(error));BCLI.frase=t;$('bfrase').value=t;pintaFrn();pintaFraseAdm(t);BOT.actualiza(CFG.URL,CFG.KEY);toast(t?'Frase guardada: ya la ven los clientes':'Frase quitada')}
+async function guardaFrase(){const t=$('bfrase').value.replace(/\s+/g,' ').trim();const fc=FCOL?FCOL.join(','):null;const{error}=await sb.from('tffy_config').update({frase:t||null,frase_colores:fc}).eq('id',1);if(error)return avisa(msg(error));BCLI.frase=t;BCLI.frase_colores=fc||'';$('bfrase').value=t;pintaFrn();await BOT.actualiza(CFG.URL,CFG.KEY);pintaFraseAdm(t);toast(t?'Frase guardada: ya la ven los clientes':'Frase quitada')}
 function pintaPreg(){const L=PREG.filter(p=>!p.privada);$('bpn').textContent='('+L.length+')';$('bpl').innerHTML=L.map(p=>`<div style="border-top:1px solid var(--b);padding:8px 0;${p.activo?'':'opacity:.55'}"><b>${esc(p.pregunta)}</b>${p.activo?'':' <span class="tag">oculta</span>'}<div class="m" style="white-space:pre-line;margin:4px 0">${esc(p.respuesta)}</div>${BOT.okImg(p.imagen)?`<img src="${p.imagen}" alt="" style="max-height:90px;border-radius:6px;margin-bottom:6px">`:''}
  <div class="r" style="gap:6px;flex-wrap:wrap"><button type="button" class="s" onclick="editaPreg(${p.id})">✏️ Editar</button><button type="button" class="s" onclick="ocultaPreg(${p.id})">${p.activo?'Ocultar':'Mostrar'}</button><button type="button" class="s" onclick="borraPreg(${p.id})">🗑️ Borrar</button></div></div>`).join('')||'<p class="m">Todavía no hay preguntas.</p>'}
 function pintaSin(){const n=SINR.length;$('bsin').hidden=!n||BV=='a';$('nbot').hidden=!n;$('nbot').textContent=n;$('bsinn').textContent='('+n+')';
