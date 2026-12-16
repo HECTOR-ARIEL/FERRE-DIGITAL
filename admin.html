@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css?v=frase2"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
 <style>
 header b{font-size:18px}
 #login{max-width:380px;margin:40px auto;display:grid;gap:12px}#login h2{margin:0}label{display:grid;gap:4px;font-size:13px;color:var(--m)}
@@ -73,7 +73,7 @@ dialog{overflow:auto}
 #hfil button,#hdia button{flex:1 1 auto;min-width:max-content;white-space:nowrap;padding:8px 10px}
 @media(max-width:520px){#hfil button,#hdia button{font-size:14px;padding:7px 8px}}
 </style></head><body>
-<header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><b>Administración</b></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
+<header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><div class="tt"><b>Administración</b><span id="frase" hidden role="button" tabindex="0" style="cursor:pointer" title="Frase del día que ven los clientes en el catálogo. Tocala para cambiarla." onclick="irFraseDia()"></span></div></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
 <div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="anch" class="s hide-sm" title="Cambiar el ancho de la página" onclick="ancho(1)">↔ Normal</button><a class="btn s" href="./">Ver catálogo</a><a class="btn s" href="#bot" id="hbot" onclick="event.preventDefault();irMiBot()" title="Editar tu bot administrativo">💬 ¿Cómo puedo ayudarte?</a><button id="out" class="s" hidden onclick="salir()">Salir</button></div></header>
 <main>
 <form id="login" class="c" hidden onsubmit="login(event)">
@@ -577,11 +577,14 @@ async function guardaBot(){const n=$('bnom').value.replace(/\s+/g,' ').trim().sl
 async function botDeSiempre(){const A=BV=='a';if(!await confirma(A?'¿Volver tu bot a como era? (nombre '+BOT.NOMBRE_ADMIN+', sin imagen y color violeta)':'¿Volver el bot de los clientes a como era? (nombre '+BOT.NOMBRE_CLIENTES+', sin imagen y color violeta)'))return;
  $('bnom').value='';BOTIMG='';$('bcol').value=BCOL;await guardaBot()}
 // Botón del encabezado: lleva a Bot > Bot administrativo (fondos, frases y globo)
+// Frase del día arriba en Administración (la misma que ven los clientes en el catálogo)
+function pintaFraseAdm(t=BOT.frase()){const f=$('frase');f.textContent=t||'';f.hidden=!t}
+function irFraseDia(){BV='c';tab('bot');setTimeout(()=>{$('bfrase').scrollIntoView({block:'center'});$('bfrase').focus()},400)}
 function irMiBot(){BV='a';tab('bot');scrollTo({top:0,behavior:'smooth'})}
 function pintaHbot(){const a=$('hbot');if(!a)return;a.title='Editar tu bot administrativo ('+BOT.nombre()+')';a.textContent='';
  if(BOT.imagen()){const g=document.createElement('img');g.src=BOT.imagen();g.alt='';g.style.cssText='width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:-5px;margin-right:4px';a.append(g,'¿Cómo puedo ayudarte?')}else a.textContent='💬 ¿Cómo puedo ayudarte?'}
 function pintaFrn(){$('bfrn').textContent=($('bfrase').value.trim()?'Se está mostrando':'Sin frase: no se muestra nada')}
-async function guardaFrase(){const t=$('bfrase').value.replace(/\s+/g,' ').trim();const{error}=await sb.from('tffy_config').update({frase:t||null}).eq('id',1);if(error)return avisa(msg(error));BCLI.frase=t;$('bfrase').value=t;pintaFrn();BOT.actualiza(CFG.URL,CFG.KEY);toast(t?'Frase guardada: ya la ven los clientes':'Frase quitada')}
+async function guardaFrase(){const t=$('bfrase').value.replace(/\s+/g,' ').trim();const{error}=await sb.from('tffy_config').update({frase:t||null}).eq('id',1);if(error)return avisa(msg(error));BCLI.frase=t;$('bfrase').value=t;pintaFrn();pintaFraseAdm(t);BOT.actualiza(CFG.URL,CFG.KEY);toast(t?'Frase guardada: ya la ven los clientes':'Frase quitada')}
 function pintaPreg(){const L=PREG.filter(p=>!p.privada);$('bpn').textContent='('+L.length+')';$('bpl').innerHTML=L.map(p=>`<div style="border-top:1px solid var(--b);padding:8px 0;${p.activo?'':'opacity:.55'}"><b>${esc(p.pregunta)}</b>${p.activo?'':' <span class="tag">oculta</span>'}<div class="m" style="white-space:pre-line;margin:4px 0">${esc(p.respuesta)}</div>${BOT.okImg(p.imagen)?`<img src="${p.imagen}" alt="" style="max-height:90px;border-radius:6px;margin-bottom:6px">`:''}
  <div class="r" style="gap:6px;flex-wrap:wrap"><button type="button" class="s" onclick="editaPreg(${p.id})">✏️ Editar</button><button type="button" class="s" onclick="ocultaPreg(${p.id})">${p.activo?'Ocultar':'Mostrar'}</button><button type="button" class="s" onclick="borraPreg(${p.id})">🗑️ Borrar</button></div></div>`).join('')||'<p class="m">Todavía no hay preguntas.</p>'}
 function pintaSin(){const n=SINR.length;$('bsin').hidden=!n||BV=='a';$('nbot').hidden=!n;$('nbot').textContent=n;$('bsinn').textContent='('+n+')';
@@ -612,7 +615,7 @@ async function borraFrase(i){const L=[...(BADM.frases||[])];L.splice(i,1);guarda
 async function ocultaPreg(id){const p=PREG.find(x=>x.id==id);const{error}=await sb.from('tffy_preguntas').update({activo:!p.activo}).eq('id',id);if(error)return avisa(msg(error));p.activo=!p.activo;pintaPreg()}
 async function borraPreg(id){const p=PREG.find(x=>x.id==id);if(!await confirma('¿Borrar la pregunta "'+p.pregunta+'"? No se puede deshacer. (Si solo querés que no aparezca, usá Ocultar.)'))return;
  const{error}=await sb.from('tffy_preguntas').delete().eq('id',id);if(error)return avisa(msg(error));PREG=PREG.filter(x=>x.id!=id);pintaPreg()}
-pintaHbot();
+pintaHbot();pintaFraseAdm();BOT.actualiza(CFG.URL,CFG.KEY).then(()=>pintaFraseAdm());
 
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$('t-prod').hidden=t!='prod';$('t-pres').hidden=t!='pres';$('t-hist').hidden=t!='hist';$('t-ped').hidden=t!='ped';$('t-web').hidden=t!='web';$('t-mos').hidden=t!='mos';$('t-rec').hidden=t!='rec';$('t-caja').hidden=t!='caja';$('t-bot').hidden=t!='bot';if(t=='bot')abrirBot();if(t=='caja')cargaCaja();if(t=='mos')abrirMq();if(t=='web')cargaWeb();if(t=='hist')cargaHist();if(t=='ped')cargaPedido()}
 
