@@ -183,7 +183,7 @@ async function miBot() {
     if (fotos.length) { chat.style.backgroundImage = `url("${azar(fotos)}")`; document.body.classList.add("fondo"); }
   }
   const fr = BOT.frases();
-  if (fr.length) decir(azar(fr), "bot frase");
+  if (fr.length) fr.forEach(t => decir(t, "bot frase"));  // todas tus frases, en el orden en que las cargaste
   else decir(`¡Hola! Soy ${BOT.nombre()}, tu bot privado. Tus frases y fondos los cargás en Administración > Bot.`);
   // Todas las fotos en un collage: se baja con el dedo y se toca una para verla grande (y deslizar entre ellas)
   if (fotos.length) {
@@ -193,6 +193,7 @@ async function miBot() {
     chat.appendChild(c);
   }
   FOTOS = fotos;
+  chat.scrollTop = 0;  // arranca arriba: primero las frases, después las fotos
 }
 let FOTOS = [], FI = 0, X0 = null;
 function abreFoto(i) { FI = i; muestraFoto(); document.getElementById("ver").hidden = false; }

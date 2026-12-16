@@ -269,7 +269,7 @@ dialog{overflow:auto}
  <div class="c" id="bfon" hidden><b>Fondos de tu bot</b> <span class="m">— cada vez que abrís el bot aparece uno distinto. Podés poner varios.</span>
   <div id="bfonl" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
   <label class="btn s" style="cursor:pointer;margin-top:8px;display:inline-block">🖼️ Agregar fondos<input type="file" accept="image/*" multiple hidden onchange="agregaFondos(this.files);this.value=''"></label> <span class="m" id="bfonm"></span></div>
- <div class="c" id="bfrs" hidden><b>Tus frases</b> <span class="m">— al abrir el bot te muestra una de estas.</span>
+ <div class="c" id="bfrs" hidden><b>Tus frases</b> <span class="m">— al abrir el bot te las muestra todas.</span>
   <div id="bfrsl" style="margin-top:6px"></div>
   <div class="r" style="gap:8px;margin-top:8px"><input id="bfrin" maxlength="200" placeholder="Escribí una frase…" style="flex:1" autocomplete="off" onkeydown="if(event.key=='Enter'){event.preventDefault();agregaFrase()}"><button type="button" onclick="agregaFrase()">Agregar</button></div></div>
  <div class="c" id="bqf"><b id="bft">Agregar una pregunta</b> <span class="m" id="bfts"></span>
