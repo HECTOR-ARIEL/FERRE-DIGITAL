@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Catálogo</title>
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css?v=frase2"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css?v=frase3"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
 <style>
 .top{position:sticky;top:var(--hh,75px);z-index:4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-16px -34px 0 -16px;padding:12px 34px 12px 16px;background:var(--bg);border-bottom:1px solid var(--b)}
 /* botones dentro del buscador: borrar, código de barras y foto */
@@ -144,7 +144,7 @@ if(CFG.NOMBRE)document.title=CFG.NOMBRE+' · Catálogo';
 // Botón del bot: nombre, imagen y color de este teléfono (la imagen y el color solo los tiene quien los eligió en Administración)
 function pintaBotCat(){const a=document.querySelector('a.bot');a.title=`Preguntale a ${BOT.nombre()}: cómo pedir, días de entrega, formas de pago…`;
  a.textContent='';if(BOT.imagen()){const g=document.createElement('img');g.src=BOT.imagen();g.alt='';g.style.cssText='width:26px;height:26px;border-radius:50%;object-fit:cover;margin:-4px 0';a.append(g,'¿Cómo puedo ayudarte?')}else a.textContent='💬 ¿Cómo puedo ayudarte?';
- a.style.background=BOT.color()||'';const f=$('frase'),t=BOT.frase();f.textContent=t;f.title=t;f.hidden=!t;try{hh()}catch{}}
+ a.style.background=BOT.color()||'';const f=$('frase'),t=BOT.frase();BOT.pintaFrase(f,t);f.title=t;f.hidden=!t;try{hh()}catch{}}
 pintaBotCat();BOT.actualiza(CFG.URL,CFG.KEY).then(c=>c&&pintaBotCat());BOT.actualizaAdmin(sb).then(c=>c&&pintaBotCat());
 // Solo se muestran productos con código propio, visibles y fuera de la papelera.
 // Supabase devuelve como máximo 1000 filas por consulta: pedimos por bloques

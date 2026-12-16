@@ -45,5 +45,8 @@ window.BOT=(function(){
   const antes=JSON.stringify(ADM);ADM=n;const s=JSON.stringify(n);pon(KA,s);return antes!==s}catch{return false}}
  // Para Administración: guarda la copia local después de cambiar el bot administrativo
  function ponAdmin(n){ADM={...ADM,...n};pon(KA,JSON.stringify(ADM))}
- return{nombre,iniciales,cambia,DEF,esAdmin,comoCliente,imagen,color,ref,adm,frase:()=>ref().frase,frases:()=>adm().frases,pintaAvatar,actualiza,actualizaAdmin,ponAdmin,okImg,okCol,
+ // Frase del día: los iconos (emojis) van en <span class="emo"> para que salten; si no tiene ninguno, se agrega 🔥 adelante
+ function pintaFrase(el,t){t=String(t||'').trim();el.textContent='';if(!t)return;const re=/(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*)/gu;
+  if(!re.test(t))t='🔥 '+t;re.lastIndex=0;let k=0;t.split(re).forEach((p,i)=>{if(!p)return;if(i%2){const s=document.createElement('span');s.className='emo';s.style.animationDelay=(k++*.15)+'s';s.textContent=p;el.append(s)}else el.append(p)})}
+ return{pintaFrase,nombre,iniciales,cambia,DEF,esAdmin,comoCliente,imagen,color,ref,adm,frase:()=>ref().frase,frases:()=>adm().frases,pintaAvatar,actualiza,actualizaAdmin,ponAdmin,okImg,okCol,
   NOMBRE_ADMIN,NOMBRE_CLIENTES}})();

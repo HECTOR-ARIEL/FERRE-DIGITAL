@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css?v=frase2"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css?v=frase3"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
 <style>
 header b{font-size:18px}
 #login{max-width:380px;margin:40px auto;display:grid;gap:12px}#login h2{margin:0}label{display:grid;gap:4px;font-size:13px;color:var(--m)}
@@ -251,7 +251,11 @@ dialog{overflow:auto}
   <span class="m" id="bseltx" style="flex:1;min-width:220px"></span>
  </div>
  <div class="c" id="bfr"><b>Frase del día</b> <span class="m">— aparece arriba en el catálogo, al lado de "Catálogo". La ven todos.</span>
-  <textarea id="bfrase" rows="2" maxlength="140" placeholder="Tu negocio crece con cada pedido. ¡Vamos por más!" style="margin-top:8px"></textarea>
+  <textarea id="bfrase" rows="2" maxlength="140" placeholder="Tu negocio crece con cada pedido. ¡Vamos por más!" style="margin-top:8px" oninput="pintaFrn()"></textarea>
+  <div class="m" style="margin:6px 0 4px">Tocá un icono para agregarlo donde está el cursor:</div>
+  <div id="bemo" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+  <div class="m" style="margin:8px 0 4px">Así la ven los clientes:</div>
+  <div style="background:#0d0d0d;border-radius:10px;padding:10px"><span id="bfprev" class="frase-dia"></span></div>
   <div class="r" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" onclick="guardaFrase()">Guardar frase</button><button type="button" class="s" onclick="$('bfrase').value='';guardaFrase()">Quitar frase</button><span class="m" id="bfrn"></span></div>
  </div>
  <div class="c"><b id="bapt">Cómo se ve</b> <span class="m" id="baps"></span>
@@ -578,12 +582,18 @@ async function botDeSiempre(){const A=BV=='a';if(!await confirma(A?'¿Volver tu 
  $('bnom').value='';BOTIMG='';$('bcol').value=BCOL;await guardaBot()}
 // Botón del encabezado: lleva a Bot > Bot administrativo (fondos, frases y globo)
 // Frase del día arriba en Administración (la misma que ven los clientes en el catálogo)
-function pintaFraseAdm(t=BOT.frase()){const f=$('frase');f.textContent=t||'';f.hidden=!t}
+function pintaFraseAdm(t=BOT.frase()){const f=$('frase');BOT.pintaFrase(f,t);f.hidden=!t}
 function irFraseDia(){BV='c';tab('bot');setTimeout(()=>{$('bfrase').scrollIntoView({block:'center'});$('bfrase').focus()},400)}
 function irMiBot(){BV='a';tab('bot');scrollTo({top:0,behavior:'smooth'})}
 function pintaHbot(){const a=$('hbot');if(!a)return;a.title='Editar tu bot administrativo ('+BOT.nombre()+')';a.textContent='';
  if(BOT.imagen()){const g=document.createElement('img');g.src=BOT.imagen();g.alt='';g.style.cssText='width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:-5px;margin-right:4px';a.append(g,'¿Cómo puedo ayudarte?')}else a.textContent='💬 ¿Cómo puedo ayudarte?'}
-function pintaFrn(){$('bfrn').textContent=($('bfrase').value.trim()?'Se está mostrando':'Sin frase: no se muestra nada')}
+function pintaFrn(){const t=$('bfrase').value.trim(),g=(BCLI.frase||'')==t;$('bfrn').textContent=!t?(g?'Sin frase: no se muestra nada':'Sin guardar'):(g?'Se está mostrando':'Sin guardar: tocá Guardar frase');
+ const p=$('bfprev');BOT.pintaFrase(p,t);p.hidden=!t;p.parentElement.hidden=!t;pintaEmo()}
+// Iconos para la frase del día: se insertan donde está el cursor
+const EMOS='🔥 🔑 🔧 🔨 🪛 🪚 ⚙️ 🔩 🧰 🏠 🏗️ 🧱 🎨 🖌️ 💡 ⚡ 💧 🚚 📦 🛒 💰 💵 🎁 🎉 ⭐ ✨ 🌟 💪 👍 👏 ❤️ ✅ 🏆 🚀 ⏰ 📣 🙌 😀'.split(' ');
+function pintaEmo(){const d=$('bemo');if(d.childElementCount)return;EMOS.forEach(e=>{const b=document.createElement('button');b.type='button';b.className='s';b.textContent=e;b.style.cssText='font-size:20px;padding:4px 8px;line-height:1';b.title='Agregar '+e;b.onclick=()=>ponEmo(e);d.append(b)})}
+function ponEmo(e){const t=$('bfrase'),i=t.selectionStart??t.value.length,j=t.selectionEnd??i,v=t.value,a=(i>0&&!/\s$/.test(v.slice(0,i))?' ':'')+e+(/^\s/.test(v.slice(j))||j>=v.length?'':' ');
+ if((v.slice(0,i)+a+v.slice(j)).length>t.maxLength)return toast('La frase ya está muy larga');t.value=v.slice(0,i)+a+v.slice(j);const k=i+a.length;t.focus();t.setSelectionRange(k,k);pintaFrn()}
 async function guardaFrase(){const t=$('bfrase').value.replace(/\s+/g,' ').trim();const{error}=await sb.from('tffy_config').update({frase:t||null}).eq('id',1);if(error)return avisa(msg(error));BCLI.frase=t;$('bfrase').value=t;pintaFrn();pintaFraseAdm(t);BOT.actualiza(CFG.URL,CFG.KEY);toast(t?'Frase guardada: ya la ven los clientes':'Frase quitada')}
 function pintaPreg(){const L=PREG.filter(p=>!p.privada);$('bpn').textContent='('+L.length+')';$('bpl').innerHTML=L.map(p=>`<div style="border-top:1px solid var(--b);padding:8px 0;${p.activo?'':'opacity:.55'}"><b>${esc(p.pregunta)}</b>${p.activo?'':' <span class="tag">oculta</span>'}<div class="m" style="white-space:pre-line;margin:4px 0">${esc(p.respuesta)}</div>${BOT.okImg(p.imagen)?`<img src="${p.imagen}" alt="" style="max-height:90px;border-radius:6px;margin-bottom:6px">`:''}
  <div class="r" style="gap:6px;flex-wrap:wrap"><button type="button" class="s" onclick="editaPreg(${p.id})">✏️ Editar</button><button type="button" class="s" onclick="ocultaPreg(${p.id})">${p.activo?'Ocultar':'Mostrar'}</button><button type="button" class="s" onclick="borraPreg(${p.id})">🗑️ Borrar</button></div></div>`).join('')||'<p class="m">Todavía no hay preguntas.</p>'}
