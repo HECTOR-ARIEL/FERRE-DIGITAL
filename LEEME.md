@@ -273,3 +273,8 @@ En el buscador del catálogo hay dos botones nuevos. Los dos son gratis y funcio
   - Usa una inteligencia artificial gratuita (CLIP) que corre en el navegador. La primera vez se descarga (unos 55 MB) y queda guardada.
   - Antes hay que tocar **Productos > 📷 Preparar búsqueda por foto**, que prepara cada foto. Hay que tocarlo de nuevo cuando agregues o cambies fotos (solo prepara las nuevas).
   - Archivos: `escaner.js` (lector de códigos) y `buscar-foto.js` (búsqueda por foto). En la base: columna `barras` en `productos` y tabla `img_vec` (ejecutar otra vez `supabase.sql`).
+
+## Nombre del bot de ayuda — 15/12/2026
+- El botón del catálogo ahora dice **💬 ¿Cómo puedo ayudarte?**.
+- Cada cliente le puede cambiar el nombre al bot con el lápiz ✏️ que está al lado del nombre; queda guardado en su teléfono. El círculo violeta muestra las letras del nombre (DEC, TFFY, PEPE, "Don Pepe" → DP). Si lo deja vacío, vuelve al nombre de siempre.
+- Nombre de siempre: **DEC** para los clientes y **TFFY** en el teléfono o la computadora donde está abierta la sesión de Administración (vos también lo podés cambiar con el lápiz). Los dos se cambian en `bot-nombre.js`.
