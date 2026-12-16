@@ -74,7 +74,7 @@ dialog{overflow:auto}
 @media(max-width:520px){#hfil button,#hdia button{font-size:14px;padding:7px 8px}}
 </style></head><body>
 <header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><b>Administración</b></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
-<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="anch" class="s hide-sm" title="Cambiar el ancho de la página" onclick="ancho(1)">↔ Normal</button><a class="btn s" href="./">Ver catálogo</a><a class="btn s" href="tffy.html" id="hbot" title="Abrir el bot de ayuda">💬 ¿Cómo puedo ayudarte?</a><button id="out" class="s" hidden onclick="salir()">Salir</button></div></header>
+<div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="anch" class="s hide-sm" title="Cambiar el ancho de la página" onclick="ancho(1)">↔ Normal</button><a class="btn s" href="./">Ver catálogo</a><a class="btn s" href="#bot" id="hbot" onclick="event.preventDefault();irMiBot()" title="Editar tu bot administrativo">💬 ¿Cómo puedo ayudarte?</a><button id="out" class="s" hidden onclick="salir()">Salir</button></div></header>
 <main>
 <form id="login" class="c" hidden onsubmit="login(event)">
  <h2>Iniciar sesión</h2>
@@ -521,7 +521,7 @@ function ancho(paso){const i=((+leeLS('ancho')||0)+(paso||0))%ANCHOS.length;guar
 async function init(){ancho();$('gn').value=leeLS('gn')??'30';$('cl').value=leeLS('cliente')||'';$('cltel').value=leeLS('cliente_tel')||'';pintaSol();const{data}=await sb.auth.getSession();show(!!data.session);
  // link de recuperación: ya entró con el link, falta poner la contraseña nueva; si el link venció, se avisa
  if(RECUP){if(data.session)pideClave();else avisa('El link para cambiar la contraseña venció o ya se usó. Pide otro con "¿Olvidaste tu contraseña?".')}}
-function show(ok){$('login').hidden=ok;$('app').hidden=!ok;$('out').hidden=!ok;if(ok){load();cuentaWeb();sincBotAdmin()}else $('em').focus()}
+function show(ok){$('login').hidden=ok;$('app').hidden=!ok;$('out').hidden=!ok;if(ok){load();cuentaWeb();sincBotAdmin();if(location.hash=='#bot'){history.replaceState(null,'',location.pathname+location.search);irMiBot()}}else $('em').focus()}
 async function login(e){e.preventDefault();const b=e.submitter;b.disabled=true;
  const{error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});b.disabled=false;
  if(error)return avisa(error.message=='Invalid login credentials'?'Email o contraseña incorrectos.':error.message);$('pw').value='';show(true)}
@@ -576,7 +576,9 @@ async function guardaBot(){const n=$('bnom').value.replace(/\s+/g,' ').trim().sl
  const o={bot_nombre:n||null,bot_img:BOTIMG||null,bot_color:c||null};const{error}=await sb.from('tffy_config').update(o).eq('id',1);if(error)return avisa(msg(error));Object.assign(BCLI,o);BOT.actualiza(CFG.URL,CFG.KEY);toast('Listo: así lo ven ahora los clientes')}
 async function botDeSiempre(){const A=BV=='a';if(!await confirma(A?'¿Volver tu bot a como era? (nombre '+BOT.NOMBRE_ADMIN+', sin imagen y color violeta)':'¿Volver el bot de los clientes a como era? (nombre '+BOT.NOMBRE_CLIENTES+', sin imagen y color violeta)'))return;
  $('bnom').value='';BOTIMG='';$('bcol').value=BCOL;await guardaBot()}
-function pintaHbot(){const a=$('hbot');if(!a)return;a.title='Abrir tu bot ('+BOT.nombre()+')';a.textContent='';
+// Botón del encabezado: lleva a Bot > Bot administrativo (fondos, frases y globo)
+function irMiBot(){BV='a';tab('bot');scrollTo({top:0,behavior:'smooth'})}
+function pintaHbot(){const a=$('hbot');if(!a)return;a.title='Editar tu bot administrativo ('+BOT.nombre()+')';a.textContent='';
  if(BOT.imagen()){const g=document.createElement('img');g.src=BOT.imagen();g.alt='';g.style.cssText='width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:-5px;margin-right:4px';a.append(g,'¿Cómo puedo ayudarte?')}else a.textContent='💬 ¿Cómo puedo ayudarte?'}
 function pintaFrn(){$('bfrn').textContent=($('bfrase').value.trim()?'Se está mostrando':'Sin frase: no se muestra nada')}
 async function guardaFrase(){const t=$('bfrase').value.replace(/\s+/g,' ').trim();const{error}=await sb.from('tffy_config').update({frase:t||null}).eq('id',1);if(error)return avisa(msg(error));BCLI.frase=t;$('bfrase').value=t;pintaFrn();BOT.actualiza(CFG.URL,CFG.KEY);toast(t?'Frase guardada: ya la ven los clientes':'Frase quitada')}

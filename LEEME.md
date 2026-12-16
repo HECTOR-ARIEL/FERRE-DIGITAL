@@ -285,3 +285,5 @@ Arriba se elige qué bot editar:
 - **👥 Bot de los clientes**: nombre, imagen y color que ven todos (cada cliente igual puede cambiarle el nombre con el lápiz ✏️ en su teléfono), las **preguntas** de los clientes, las que el bot no supo contestar y la **frase del día**.
 - **Frase del día**: se muestra arriba en el catálogo, debajo de "Catálogo". Si la dejás vacía no aparece nada.
 - "Ver cómo queda" abre el bot; para ver el de los clientes desde tu teléfono se abre `tffy.html?cliente`.
+- En Administración, el botón de arriba **💬 ¿Cómo puedo ayudarte?** lleva directo a Bot > Bot administrativo.
+- En tu bot: todas tus fotos aparecen en un collage (**🖼️ Mis fotos**); tocando una se ve grande y se pasa a la siguiente deslizando o con las flechas. Arriba, **← Administración** vuelve a la pestaña Bot.

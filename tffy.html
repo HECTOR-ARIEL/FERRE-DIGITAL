@@ -16,6 +16,16 @@
   body.fondo #chat { background-size:cover; background-position:center; }
   body.fondo .msg.bot, body.fondo .sug button { box-shadow:0 1px 6px rgba(0,0,0,.25); }
   .frase { background:rgba(255,255,255,.93); border-left:4px solid var(--acc); font-style:italic; font-size:1.05rem; }
+  /* Collage de fotos del bot administrativo */
+  .collage { columns:3 110px; column-gap:8px; margin:8px 0 14px; }
+  .collage img { width:100%; display:block; margin:0 0 8px; border-radius:10px; break-inside:avoid; cursor:zoom-in; box-shadow:0 1px 6px rgba(0,0,0,.25); }
+  .tcol { display:inline-block; background:rgba(255,255,255,.93); border-radius:10px; padding:6px 10px; font-weight:700; margin-top:6px; }
+  #ver { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.92); display:flex; align-items:center; justify-content:center; touch-action:pan-y; }
+  #ver[hidden] { display:none; }
+  #ver img { max-width:100%; max-height:100%; object-fit:contain; user-select:none; }
+  #ver button { position:absolute; border:0; background:rgba(255,255,255,.18); color:#fff; font-size:1.6rem; width:48px; height:48px; border-radius:50%; cursor:pointer; }
+  #ver .x { top:12px; right:12px; } #ver .ant { left:10px; top:50%; } #ver .sig { right:10px; top:50%; }
+  #ver .n { position:absolute; bottom:14px; left:0; right:0; text-align:center; color:#fff; font-size:.9rem; }
   #chat { flex:1; overflow-y:auto; padding:16px; max-width:640px; width:100%; margin:0 auto; }
   .msg { max-width:85%; padding:10px 13px; border-radius:14px; margin:6px 0; line-height:1.4; white-space:pre-wrap; }
   .bot { background:var(--card); box-shadow:0 1px 2px rgba(0,0,0,.08); border-bottom-left-radius:4px; }
@@ -33,8 +43,9 @@
 </style>
 </head>
 <body>
-<header><div class="av" id="av">DEC</div><div><b><span id="bn">DEC</span> <button type="button" id="bed" class="ed" title="Cambiarle el nombre al bot" aria-label="Cambiarle el nombre al bot" onclick="renombrar()">✏️</button></b><small>¿Cómo puedo ayudarte?<span class="priv" id="bpriv" hidden>🔒 privado</span></small></div><a href="index.html" style="margin-left:auto;white-space:nowrap;flex:none;color:#fff;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:99px;padding:6px 12px">← Catálogo</a></header>
+<header><div class="av" id="av">DEC</div><div><b><span id="bn">DEC</span> <button type="button" id="bed" class="ed" title="Cambiarle el nombre al bot" aria-label="Cambiarle el nombre al bot" onclick="renombrar()">✏️</button></b><small>¿Cómo puedo ayudarte?<span class="priv" id="bpriv" hidden>🔒 privado</span></small></div><a href="index.html" id="volver" style="margin-left:auto;white-space:nowrap;flex:none;color:#fff;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:99px;padding:6px 12px">← Catálogo</a></header>
 <div id="chat"></div>
+<div id="ver" hidden><img id="verimg" alt=""><button class="x" onclick="cierraFoto()" aria-label="Cerrar">✕</button><button class="ant" onclick="pasaFoto(-1)" aria-label="Anterior">‹</button><button class="sig" onclick="pasaFoto(1)" aria-label="Siguiente">›</button><div class="n" id="vern"></div></div>
 <form id="f"><input id="q" placeholder="Escribí tu pregunta…" autocomplete="off"><button>Enviar</button></form>
 <script src="bot-nombre.js"></script>
 <script>if (BOT.esAdmin) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>');</script>
@@ -49,7 +60,10 @@ function pintaNombre() {
   const c = BOT.color(), s = document.documentElement.style;
   if (c) { s.setProperty("--acc", c); s.setProperty("--yo", c); } else { s.removeProperty("--acc"); s.removeProperty("--yo"); }
   document.getElementById("bpriv").hidden = !BOT.esAdmin;
-  document.getElementById("bed").hidden = BOT.esAdmin;  // tu bot se cambia en Administración > Bot
+  document.getElementById("bed").hidden = BOT.esAdmin;
+  // En tu bot, el botón de arriba vuelve a Administración (pestaña Bot) en vez del catálogo
+  const v = document.getElementById("volver");
+  if (BOT.esAdmin) { v.href = "admin.html#bot"; v.textContent = "← Administración"; } else { v.href = "index.html"; v.textContent = "← Catálogo"; }  // tu bot se cambia en Administración > Bot
 }
 function renombrar() {
   const t = prompt(`¿Cómo querés que me llame? (hasta 20 letras)\nDejalo vacío para volver a "${BOT.DEF()}".`, BOT.nombre());
@@ -160,21 +174,36 @@ function responder(texto, directa) {
 // (los mismos en la compu y en el teléfono) y muestra un fondo y una frase al azar.
 async function miBot() {
   const azar = L => L[Math.floor(Math.random() * L.length)];
-  let sb = null;
+  let sb = null, fotos = [];
   try { sb = supabase.createClient(URL_SB, KEY); await sb.auth.getSession(); } catch { sb = null; }
   if (sb) {
     if (await BOT.actualizaAdmin(sb)) pintaNombre();
-    const { data } = await sb.from("bot_admin_fondos").select("id");
-    if (data && data.length) {
-      const { data: f } = await sb.from("bot_admin_fondos").select("img").eq("id", azar(data).id).maybeSingle();
-      const im = BOT.okImg(f && f.img);
-      if (im) { chat.style.backgroundImage = `url("${im}")`; document.body.classList.add("fondo"); }
-    }
+    const { data } = await sb.from("bot_admin_fondos").select("id,img").order("orden").order("id");
+    fotos = (data || []).map(f => BOT.okImg(f.img)).filter(Boolean);
+    if (fotos.length) { chat.style.backgroundImage = `url("${azar(fotos)}")`; document.body.classList.add("fondo"); }
   }
   const fr = BOT.frases();
   if (fr.length) decir(azar(fr), "bot frase");
   else decir(`¡Hola! Soy ${BOT.nombre()}, tu bot privado. Tus frases y fondos los cargás en Administración > Bot.`);
+  // Todas las fotos en un collage: se baja con el dedo y se toca una para verla grande (y deslizar entre ellas)
+  if (fotos.length) {
+    const t = document.createElement("div"); t.className = "tcol"; t.textContent = `🖼️ Mis fotos (${fotos.length})`; chat.appendChild(t);
+    const c = document.createElement("div"); c.className = "collage";
+    fotos.forEach((src, i) => { const g = document.createElement("img"); g.src = src; g.alt = ""; g.loading = "lazy"; g.onclick = () => abreFoto(i); c.appendChild(g); });
+    chat.appendChild(c);
+  }
+  FOTOS = fotos;
 }
+let FOTOS = [], FI = 0, X0 = null;
+function abreFoto(i) { FI = i; muestraFoto(); document.getElementById("ver").hidden = false; }
+function cierraFoto() { document.getElementById("ver").hidden = true; }
+function pasaFoto(d) { FI = (FI + d + FOTOS.length) % FOTOS.length; muestraFoto(); }
+function muestraFoto() { document.getElementById("verimg").src = FOTOS[FI]; document.getElementById("vern").textContent = `${FI + 1} de ${FOTOS.length}`; }
+{ const v = document.getElementById("ver");
+  v.addEventListener("touchstart", e => { X0 = e.touches[0].clientX; }, { passive: true });
+  v.addEventListener("touchend", e => { if (X0 === null) return; const dx = e.changedTouches[0].clientX - X0; X0 = null; if (Math.abs(dx) > 40) pasaFoto(dx < 0 ? 1 : -1); });
+  v.addEventListener("click", e => { if (e.target === v) cierraFoto(); });
+  addEventListener("keydown", e => { if (v.hidden) return; if (e.key === "Escape") cierraFoto(); if (e.key === "ArrowRight") pasaFoto(1); if (e.key === "ArrowLeft") pasaFoto(-1); }); }
 document.getElementById("f").onsubmit = e => {
   e.preventDefault();
   const q = document.getElementById("q"); const t = q.value.trim();
