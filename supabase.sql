@@ -750,3 +750,11 @@ drop policy if exists "admin img_vec" on img_vec;
 create policy "ver img_vec" on img_vec for select using (exists (select 1 from productos p where p.id = producto_id and p.activo and not p.borrado));
 create policy "admin img_vec" on img_vec for all to authenticated using (true) with check (true);
 grant select on img_vec to anon;
+
+-- ============ BOT: BOT DE LOS CLIENTES, FRASE DEL DÍA Y PREGUNTAS PRIVADAS (15/12/2026) ============
+alter table tffy_config add column if not exists bot_nombre text, add column if not exists bot_img text, add column if not exists bot_color text, add column if not exists frase text;
+alter table tffy_config add constraint tffy_config_bot_img_tam check (bot_img is null or length(bot_img) < 200000) not valid;
+alter table tffy_preguntas add column if not exists privada boolean not null default false, add column if not exists imagen text;
+alter table tffy_preguntas add constraint tffy_preguntas_imagen_tam check (imagen is null or length(imagen) < 700000) not valid;
+drop policy if exists "tffy lectura publica" on tffy_preguntas;
+create policy "tffy lectura publica" on tffy_preguntas for select to anon, authenticated using (activo and not privada);

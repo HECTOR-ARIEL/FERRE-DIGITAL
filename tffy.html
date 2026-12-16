@@ -19,6 +19,10 @@
   .yo { background:var(--yo); color:#fff; margin-left:auto; border-bottom-right-radius:4px; }
   .sug { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
   .sug button { border:1px solid var(--acc); color:var(--acc); background:#fff; border-radius:999px; padding:8px 12px; font-size:.9rem; cursor:pointer; text-align:left; }
+  .msg img.foto { display:block; max-width:100%; max-height:320px; border-radius:10px; margin-top:8px; cursor:zoom-in; }
+  .priv { display:inline-block; font-size:.7rem; background:rgba(255,255,255,.22); border-radius:99px; padding:1px 7px; margin-left:4px; vertical-align:2px; }
+  .priv[hidden] { display:none; }
+  .sug button.pv { border-style:dashed; }
   .wa { display:inline-block; margin-top:8px; background:#25d366; color:#fff; padding:8px 12px; border-radius:8px; text-decoration:none; font-weight:600; }
   form { display:flex; gap:8px; padding:10px 16px 16px; max-width:640px; width:100%; margin:0 auto; }
   input { flex:1; padding:12px; font-size:1rem; border:1px solid var(--line); border-radius:999px; }
@@ -26,7 +30,7 @@
 </style>
 </head>
 <body>
-<header><div class="av" id="av">DEC</div><div><b><span id="bn">DEC</span> <button type="button" id="bed" class="ed" title="Cambiarle el nombre al bot" aria-label="Cambiarle el nombre al bot" onclick="renombrar()">✏️</button></b><small>¿Cómo puedo ayudarte?</small></div><a href="index.html" style="margin-left:auto;color:#fff;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:99px;padding:6px 12px">← Catálogo</a></header>
+<header><div class="av" id="av">DEC</div><div><b><span id="bn">DEC</span> <button type="button" id="bed" class="ed" title="Cambiarle el nombre al bot" aria-label="Cambiarle el nombre al bot" onclick="renombrar()">✏️</button></b><small>¿Cómo puedo ayudarte?<span class="priv" id="bpriv" hidden>🔒 privado</span></small></div><a href="index.html" style="margin-left:auto;white-space:nowrap;flex:none;color:#fff;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:99px;padding:6px 12px">← Catálogo</a></header>
 <div id="chat"></div>
 <form id="f"><input id="q" placeholder="Escribí tu pregunta…" autocomplete="off"><button>Enviar</button></form>
 <script src="bot-nombre.js"></script>
@@ -40,9 +44,10 @@ function pintaNombre() {
   // color propio (solo en el teléfono donde se eligió, en Administración > Bot)
   const c = BOT.color(), s = document.documentElement.style;
   if (c) { s.setProperty("--acc", c); s.setProperty("--yo", c); } else { s.removeProperty("--acc"); s.removeProperty("--yo"); }
+  document.getElementById("bpriv").hidden = !BOT.esAdmin;
 }
 function renombrar() {
-  const t = prompt(`¿Cómo querés que me llame? (hasta 20 letras)\nDejalo vacío para volver a "${BOT.DEF}".`, BOT.nombre());
+  const t = prompt(`¿Cómo querés que me llame? (hasta 20 letras)\nDejalo vacío para volver a "${BOT.DEF()}".`, BOT.nombre());
   if (t === null) return;
   const n = BOT.cambia(t);
   if (!n) return alert("No se pudo guardar el nombre en este teléfono.");
@@ -61,15 +66,16 @@ const VACIAS = new Set("el la los las un una de del y o a en que como para por m
 const palabras = s => norm(s).split(/\s+/).filter(w => w.length > 2 && !VACIAS.has(w));
 const raiz = w => w.slice(0, 5);
 
-function decir(texto, quien = "bot", extra) {
+function decir(texto, quien = "bot", extra, imagen) {
   const d = document.createElement("div");
   d.className = "msg " + quien; d.textContent = texto;
+  if (imagen && BOT.okImg(imagen)) { const g = document.createElement("img"); g.className = "foto"; g.src = imagen; g.alt = ""; g.onclick = () => window.open().document.write(`<img src="${g.src}" style="max-width:100%">`); d.appendChild(g); }
   if (extra) d.appendChild(extra);
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
 function sugerir(lista) {
   const c = document.createElement("div"); c.className = "sug";
-  lista.forEach(p => { const b = document.createElement("button"); b.textContent = p.pregunta; b.onclick = () => responder(p.pregunta, p); c.appendChild(b); });
+  lista.forEach(p => { const b = document.createElement("button"); b.textContent = (p.privada ? "🔒 " : "") + p.pregunta; if (p.privada) b.className = "pv"; b.onclick = () => responder(p.pregunta, p); c.appendChild(b); });
   chat.appendChild(c); chat.scrollTop = chat.scrollHeight;
 }
 function botonWA() {
@@ -127,21 +133,21 @@ function reparto(texto) {
 
 function responder(texto, directa) {
   decir(texto, "yo");
-  if (directa) { decir(directa.respuesta); return; }
+  if (directa) { decir(directa.respuesta, "bot", null, directa.imagen); return; }
   const rep = reparto(texto);
   if (rep) { decir(rep); return; }
   const r = buscar(texto);
   if (r.length && (r.length === 1 || r[0].pts > r[1].pts)) {
-    decir(r[0].p.respuesta);
+    decir(r[0].p.respuesta, "bot", null, r[0].p.imagen);
     if (r.length > 1) { decir("¿Querías saber otra cosa?"); sugerir(r.slice(1, 4).map(x => x.p)); }
   } else if (r.length) {
     decir("¿Cuál de estas es tu pregunta?");
     sugerir(r.slice(0, 4).map(x => x.p));
   } else {
-    fetch(`${URL_SB}/rest/v1/rpc/tffy_guardar`, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ p_texto: texto }) }).catch(() => {});
+    if (!BOT.esAdmin) fetch(`${URL_SB}/rest/v1/rpc/tffy_guardar`, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ p_texto: texto }) }).catch(() => {});
     decir(CFG.sin_respuesta || "Todavía no tengo esa respuesta.", "bot", botonWA());
     decir("Estas son las preguntas más comunes:");
-    sugerir(FAQ.slice(0, 5));
+    sugerir(FAQ.filter(p => !p.privada).slice(0, 5));
   }
 }
 
@@ -153,13 +159,21 @@ document.getElementById("f").onsubmit = e => {
 
 (async () => {
   try {
+    // Con la sesión de Administración abierta se leen también las preguntas privadas (las del bot administrativo)
+    const PQ = `${URL_SB}/rest/v1/tffy_preguntas?select=pregunta,respuesta,claves,imagen,privada&activo=eq.true&order=privada.desc,orden`;
+    const tk = BOT.esAdmin && BOT.token();
+    let ra = tk ? await fetch(PQ, { headers: { apikey: KEY, Authorization: `Bearer ${tk}` } }) : null;
+    if (!ra || !ra.ok) ra = await fetch(PQ, { headers: H });
     const [a, b] = await Promise.all([
-      fetch(`${URL_SB}/rest/v1/tffy_preguntas?select=pregunta,respuesta,claves&order=orden`, { headers: H }).then(r => r.json()),
+      ra.json(),
       fetch(`${URL_SB}/rest/v1/tffy_config?select=whatsapp,sin_respuesta,reparto`, { headers: H }).then(r => r.json())
     ]);
     FAQ = a; CFG = b[0] || {};
-    decir(`¡Hola! Soy ${BOT.nombre()}. Preguntame cómo usar el catálogo, o tocá una de estas preguntas:`);
-    sugerir(FAQ.slice(0, 6));
+    if (await BOT.actualiza(URL_SB, KEY)) pintaNombre();
+    const priv = FAQ.filter(p => p.privada).length;
+    if (BOT.esAdmin) decir(`¡Hola! Soy ${BOT.nombre()}, tu bot privado. Además de las preguntas de los clientes, respondo tus ${priv} preguntas privadas (🔒), que solo ves vos.`);
+    else decir(`¡Hola! Soy ${BOT.nombre()}. Preguntame cómo usar el catálogo, o tocá una de estas preguntas:`);
+    sugerir(FAQ.slice(0, BOT.esAdmin ? 8 : 6));
   } catch (e) {
     decir("No pude conectarme. Probá de nuevo en un rato.");
   }

@@ -280,7 +280,8 @@ En el buscador del catálogo hay dos botones nuevos. Los dos son gratis y funcio
 - Nombre de siempre: **DEC** para los clientes y **TFFY** en el teléfono o la computadora donde está abierta la sesión de Administración (vos también lo podés cambiar con el lápiz). Los dos se cambian en `bot-nombre.js`.
 
 ## Pestaña "Bot" en Administración — 15/12/2026
-- **Mi bot** (solo en ese teléfono, los clientes no lo ven): nombre, imagen para el círculo y color. "Volver a lo de siempre" lo deja como estaba.
-- **Preguntas del bot** (las ven todos): agregar, editar, ocultar o borrar preguntas con su respuesta. "Otras palabras" ayuda a que el bot la encuentre aunque la pregunten distinto.
-- **Preguntas que el bot no supo contestar**: aparecen arriba con un número en la pestaña; "Responder" arma la pregunta para cargarle la respuesta.
-- En el encabezado de Administración hay un botón "💬 ¿Cómo puedo ayudarte?" que abre el bot.
+Arriba se elige qué bot editar:
+- **🔒 Bot administrativo** (solo para vos): nombre, imagen y color guardados en ese teléfono, y **preguntas privadas** (con imagen si querés) que solo aparecen en el bot cuando tenés la sesión de Administración abierta. Los clientes no las ven nunca (la base de datos no se las entrega).
+- **👥 Bot de los clientes**: nombre, imagen y color que ven todos (cada cliente igual puede cambiarle el nombre con el lápiz ✏️ en su teléfono), las **preguntas** de los clientes, las que el bot no supo contestar y la **frase del día**.
+- **Frase del día**: se muestra arriba en el catálogo, debajo de "Catálogo". Si la dejás vacía no aparece nada.
+- "Ver cómo queda" abre el bot; para ver el de los clientes desde tu teléfono se abre `tffy.html?cliente`.

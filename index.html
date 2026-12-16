@@ -69,7 +69,10 @@ label{display:grid;gap:4px;font-size:13px;color:var(--m)}
 .sep.gt{color:var(--t);font-size:17px;font-weight:900}#g>.sep:first-child{margin-top:4px;border-top:0;padding-top:0}
 /* Bot de ayuda DEC (tffy.html): botón redondo flotante abajo a la derecha (al lado del índice A-Z) */
 .bot{position:fixed;z-index:20;right:44px;bottom:18px;display:flex;align-items:center;gap:6px;padding:12px 16px;border-radius:99px;background:var(--a);color:#fff;font-weight:800;font-size:15px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-.bot:hover{filter:brightness(1.1)}body:has(dialog[open]) .bot{display:none}
+.bot:hover{filter:brightness(1.1)}
+/* Frase del día (se escribe en Administración > Bot > Bot de los clientes): debajo de "Catálogo" */
+.tt{display:flex;flex-direction:column;min-width:0;gap:2px}#frase{font-size:13px;line-height:1.25;color:#fbbf24;font-style:italic;max-width:46ch;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:520px){#frase{font-size:12px}}body:has(dialog[open]) .bot{display:none}
 /* datos del negocio: franja negra al final del catálogo (y la misma información en la ventana "Info") */
 .pie{background:var(--neg);color:#f2f2f2;border-top:3px solid var(--a);margin-top:28px;padding:24px 40px 18px 16px}
 .pie .in{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 28px}
@@ -80,7 +83,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--m)}
 #dinf{background:var(--neg)}#dinf .pie{margin:0;border-top:0;padding-top:4px}#dinf .dh{padding:14px 16px 0;color:#fff}#dinf .dh .s{color:#fff;border-color:#4a4a4a;background:transparent}
 @media(max-width:520px){#inf .tx{display:none}}
 </style></head><body>
-<header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><h1 id="tit">Catálogo</h1></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
+<header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><div class="tt"><h1 id="tit">Catálogo</h1><span id="frase" hidden></span></div></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
 <div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="inf" class="s" onclick="abrirInfo()" title="Horario, días de entrega, dirección y formas de pago">ℹ️<span class="tx"> Info</span></button><a id="ctl" class="btn s" href="control.html" title="Mirá tus pedidos y controlá lo que te llegó">📋<span class="tx"> Mi pedido</span></a><button id="car" class="s" onclick="abrirCarrito()" title="Ver el carrito y pedir presupuesto">🛒<span class="tx"> Carrito</span><span class="nb" id="nb" hidden>0</span></button><a class="btn s" href="admin.html">⚙️<span class="tx"> Administrar</span></a></div></header>
 <main class="con-abc"><nav class="abc" id="abc" aria-label="Índice alfabético"></nav>
 <div class="top"><div class="bus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -141,9 +144,10 @@ const nom=p=>String(p.nombre||'').replace(/\s*[(\[]?\s*\b(?:MIN(?:IM[O0])?\.?|CA
 const norm=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 if(CFG.NOMBRE)document.title=CFG.NOMBRE+' · Catálogo';
 // Botón del bot: nombre, imagen y color de este teléfono (la imagen y el color solo los tiene quien los eligió en Administración)
-{const a=document.querySelector('a.bot');a.title=`Preguntale a ${BOT.nombre()}: cómo pedir, días de entrega, formas de pago…`;
- if(BOT.imagen())a.innerHTML=`<img src="${BOT.imagen()}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;margin:-4px 0">¿Cómo puedo ayudarte?`;
- if(BOT.color())a.style.background=BOT.color()}
+function pintaBotCat(){const a=document.querySelector('a.bot');a.title=`Preguntale a ${BOT.nombre()}: cómo pedir, días de entrega, formas de pago…`;
+ a.textContent='';if(BOT.imagen()){const g=document.createElement('img');g.src=BOT.imagen();g.alt='';g.style.cssText='width:26px;height:26px;border-radius:50%;object-fit:cover;margin:-4px 0';a.append(g,'¿Cómo puedo ayudarte?')}else a.textContent='💬 ¿Cómo puedo ayudarte?';
+ a.style.background=BOT.color()||'';const f=$('frase'),t=BOT.frase();f.textContent=t;f.title=t;f.hidden=!t;try{hh()}catch{}}
+pintaBotCat();BOT.actualiza(CFG.URL,CFG.KEY).then(c=>c&&pintaBotCat());
 // Solo se muestran productos con código propio, visibles y fuera de la papelera.
 // Supabase devuelve como máximo 1000 filas por consulta: pedimos por bloques
 async function todos(q){let out=[];for(let i=0;;i+=1000){const{data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out}}
