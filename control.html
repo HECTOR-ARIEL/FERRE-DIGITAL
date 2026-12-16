@@ -39,6 +39,7 @@
   .aviso { font-size:.88rem; color:var(--m); margin:8px 0 2px; }
   .ver li { list-style:none; display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px solid var(--b); }
   .ver { padding:0; margin:8px 0 0; } .ver li b { white-space:nowrap; }
+  .total-ped { margin:6px 0 2px; font-size:1.05rem; } .total-ped b { font-size:1.2rem; color:var(--a); }
   a.btn.wa { display:block; text-align:center; margin-top:14px; padding:12px; border-radius:10px; background:#25a244; color:#fff; font-weight:700; text-decoration:none; }
   @media(max-width:520px){header .r .s{flex-direction:column;gap:1px;padding:5px 7px;min-width:54px;font-size:18px;line-height:1.1}header .r .s .tx{display:block!important;font-size:10.5px;font-weight:600}}
 </style>
@@ -96,6 +97,11 @@ function pintar() {
     const c = document.createElement("div"); c.className = "c";
     const f = new Date(ped.fecha).toLocaleDateString("es-AR");
     c.innerHTML = `<h3 style="font-size:1.1rem;margin:0">Pedido N° ${ped.numero} · ${f}</h3>`;
+    // Monto total del pedido (solo informativo, para que el cliente vea cuánto gastó)
+    if (ped.total != null) {
+      const $t = Number(ped.total).toLocaleString("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      c.innerHTML += `<div class="total-ped">Total del pedido: <b>${$t}</b></div>`;
+    }
     if (!ped.entregado) {
       c.innerHTML += `<span class="estado pend">Todavía no se entregó</span>
         <p class="aviso">Cuando te lo entreguemos vas a poder tildar lo que llegó.</p><ul class="ver"></ul>`;
