@@ -465,7 +465,7 @@ function msgDlg(t,modo,def){const r=MSGQ.then(()=>new Promise(ok=>{const d=$('dm
  d.showModal();(modo=='pide'?i:si).focus();if(modo=='pide')i.select()}));MSGQ=r.catch(()=>{});return r}
 const avisa=t=>{msgDlg(String(t??''),'avisa')},confirma=t=>msgDlg(String(t??''),'confirma'),pide=(t,d)=>msgDlg(String(t??''),'pide',d);
 </script>
-<script src="config.js"></script><script src="escaner.js"></script><script src="buscar-foto.js"></script><script src="bot-nombre.js"></script>
+<script src="config.js"></script><script src="escaner.js"></script><script src="buscar-foto.js"></script><script src="bot-nombre.js?v=4"></script>
 <script>
 // El link del email de recuperación vuelve con "type=recovery" en la dirección (se mira antes de que Supabase la limpie)
 const RECUP=/type=recovery|error_code=otp_expired/.test(location.hash+location.search);
