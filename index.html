@@ -147,7 +147,7 @@ if(CFG.NOMBRE)document.title=CFG.NOMBRE+' · Catálogo';
 function pintaBotCat(){const a=document.querySelector('a.bot');a.title=`Preguntale a ${BOT.nombre()}: cómo pedir, días de entrega, formas de pago…`;
  a.textContent='';if(BOT.imagen()){const g=document.createElement('img');g.src=BOT.imagen();g.alt='';g.style.cssText='width:26px;height:26px;border-radius:50%;object-fit:cover;margin:-4px 0';a.append(g,'¿Cómo puedo ayudarte?')}else a.textContent='💬 ¿Cómo puedo ayudarte?';
  a.style.background=BOT.color()||'';const f=$('frase'),t=BOT.frase();f.textContent=t;f.title=t;f.hidden=!t;try{hh()}catch{}}
-pintaBotCat();BOT.actualiza(CFG.URL,CFG.KEY).then(c=>c&&pintaBotCat());
+pintaBotCat();BOT.actualiza(CFG.URL,CFG.KEY).then(c=>c&&pintaBotCat());BOT.actualizaAdmin(sb).then(c=>c&&pintaBotCat());
 // Solo se muestran productos con código propio, visibles y fuera de la papelera.
 // Supabase devuelve como máximo 1000 filas por consulta: pedimos por bloques
 async function todos(q){let out=[];for(let i=0;;i+=1000){const{data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out}}

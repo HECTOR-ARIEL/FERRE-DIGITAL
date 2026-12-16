@@ -758,3 +758,14 @@ alter table tffy_preguntas add column if not exists privada boolean not null def
 alter table tffy_preguntas add constraint tffy_preguntas_imagen_tam check (imagen is null or length(imagen) < 700000) not valid;
 drop policy if exists "tffy lectura publica" on tffy_preguntas;
 create policy "tffy lectura publica" on tffy_preguntas for select to anon, authenticated using (activo and not privada);
+
+-- ============ BOT ADMINISTRATIVO PRIVADO (igual en la compu y en el teléfono) (15/12/2026) ============
+create table if not exists bot_admin(id int primary key default 1 check (id = 1), nombre text, img text check (img is null or length(img) < 200000), color text, frases jsonb not null default '[]'::jsonb, cambiado timestamptz not null default now());
+insert into bot_admin(id) values (1) on conflict do nothing;
+create table if not exists bot_admin_fondos(id bigint generated always as identity primary key, img text not null check (length(img) < 1500000), orden int not null default 0, creado timestamptz not null default now());
+alter table bot_admin enable row level security;
+alter table bot_admin_fondos enable row level security;
+revoke all on bot_admin, bot_admin_fondos from anon;
+grant select, insert, update, delete on bot_admin, bot_admin_fondos to authenticated;
+create policy "solo admin bot_admin" on bot_admin for all to authenticated using (true) with check (true);
+create policy "solo admin bot_admin_fondos" on bot_admin_fondos for all to authenticated using (true) with check (true);

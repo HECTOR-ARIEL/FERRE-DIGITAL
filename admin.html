@@ -266,7 +266,13 @@ dialog{overflow:auto}
   <div class="r" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" onclick="guardaBot()">Guardar</button><button type="button" class="s" onclick="botDeSiempre()">Volver a lo de siempre</button><a class="btn s" id="bver" href="tffy.html">Ver cómo queda</a></div>
  </div>
  <div class="c" id="bsin" hidden><b>Preguntas que el bot no supo contestar</b> <span class="m" id="bsinn"></span><div id="bsinl" style="margin-top:8px"></div></div>
- <div class="c"><b id="bft">Agregar una pregunta</b> <span class="m" id="bfts"></span>
+ <div class="c" id="bfon" hidden><b>Fondos de tu bot</b> <span class="m">— cada vez que abrís el bot aparece uno distinto. Podés poner varios.</span>
+  <div id="bfonl" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+  <label class="btn s" style="cursor:pointer;margin-top:8px;display:inline-block">🖼️ Agregar fondos<input type="file" accept="image/*" multiple hidden onchange="agregaFondos(this.files);this.value=''"></label> <span class="m" id="bfonm"></span></div>
+ <div class="c" id="bfrs" hidden><b>Tus frases</b> <span class="m">— al abrir el bot te muestra una de estas.</span>
+  <div id="bfrsl" style="margin-top:6px"></div>
+  <div class="r" style="gap:8px;margin-top:8px"><input id="bfrin" maxlength="200" placeholder="Escribí una frase…" style="flex:1" autocomplete="off" onkeydown="if(event.key=='Enter'){event.preventDefault();agregaFrase()}"><button type="button" onclick="agregaFrase()">Agregar</button></div></div>
+ <div class="c" id="bqf"><b id="bft">Agregar una pregunta</b> <span class="m" id="bfts"></span>
   <div style="display:grid;gap:8px;margin-top:8px">
    <label>Pregunta<input id="bpq" maxlength="200" autocomplete="off"></label>
    <label>Respuesta<textarea id="bpr" rows="4" maxlength="4000"></textarea></label>
@@ -275,7 +281,7 @@ dialog{overflow:auto}
    <label>Otras palabras con las que la pueden preguntar <span class="m">(opcional)</span><input id="bpc" maxlength="300" placeholder="envio delivery domicilio llevan" autocomplete="off"></label>
    <div class="r" style="gap:8px"><button type="button" id="bpg" onclick="guardaPreg()">Agregar pregunta</button><button type="button" class="s" id="bpx" hidden onclick="limpiaPreg()">Cancelar</button></div>
   </div></div>
- <div class="c"><b id="bplt">Preguntas</b> <span class="m" id="bpn"></span><div id="bpl" style="margin-top:8px"></div></div>
+ <div class="c" id="bql"><b id="bplt">Preguntas de los clientes</b> <span class="m" id="bpn"></span><div id="bpl" style="margin-top:8px"></div></div>
 </section>
 <section id="t-rec" hidden>
  <div class="c"><b>Comparar lo que pedimos con lo que llegó</b>
@@ -515,7 +521,7 @@ function ancho(paso){const i=((+leeLS('ancho')||0)+(paso||0))%ANCHOS.length;guar
 async function init(){ancho();$('gn').value=leeLS('gn')??'30';$('cl').value=leeLS('cliente')||'';$('cltel').value=leeLS('cliente_tel')||'';pintaSol();const{data}=await sb.auth.getSession();show(!!data.session);
  // link de recuperación: ya entró con el link, falta poner la contraseña nueva; si el link venció, se avisa
  if(RECUP){if(data.session)pideClave();else avisa('El link para cambiar la contraseña venció o ya se usó. Pide otro con "¿Olvidaste tu contraseña?".')}}
-function show(ok){$('login').hidden=ok;$('app').hidden=!ok;$('out').hidden=!ok;if(ok){load();cuentaWeb()}else $('em').focus()}
+function show(ok){$('login').hidden=ok;$('app').hidden=!ok;$('out').hidden=!ok;if(ok){load();cuentaWeb();sincBotAdmin()}else $('em').focus()}
 async function login(e){e.preventDefault();const b=e.submitter;b.disabled=true;
  const{error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});b.disabled=false;
  if(error)return avisa(error.message=='Invalid login credentials'?'Email o contraseña incorrectos.':error.message);$('pw').value='';show(true)}
@@ -537,28 +543,36 @@ async function nuevaClave(e){e.preventDefault();const a=$('pw1').value;if(a!==$(
 // Dos bots (ver bot-nombre.js):
 // - 'a' Bot administrativo: aspecto guardado SOLO en este navegador + preguntas privadas (privada=true, solo con sesión).
 // - 'c' Bot de los clientes: aspecto en Supabase (tffy_config) + preguntas públicas + frase del día + las que no supo contestar.
-let BV='a',BOTIMG='',PREG=[],BPED=null,SINR=[],PIMG='',BCLI={};
+let BV='a',BOTIMG='',PREG=[],BPED=null,SINR=[],PIMG='',BCLI={},BADM={},FONDOS=[];
 const BCOL='#5b21b6';
 function botVista(v){BV=v;$('bsel-a').className=v=='a'?'':'s';$('bsel-c').className=v=='c'?'':'s';const A=v=='a';
- $('bseltx').textContent=A?'Solo para vos: se ve en este teléfono con tu sesión abierta. Podés guardar preguntas privadas con imágenes.':'El que ven todos los clientes. Cada cliente le puede cambiar el nombre en su teléfono.';
- $('bfr').hidden=A;$('bapt').textContent=A?'Cómo se ve tu bot':'Cómo se ve el bot de los clientes';$('baps').textContent=A?'— solo en este teléfono':'— lo ven todos';
+ $('bseltx').textContent=A?'Solo para vos: lo ves con tu sesión abierta, igual en la compu y en el teléfono.':'El que ven todos los clientes. Cada cliente le puede cambiar el nombre en su teléfono.';
+ $('bfr').hidden=A;$('bfon').hidden=!A;$('bfrs').hidden=!A;$('bqf').hidden=A;$('bql').hidden=A;
+ $('bapt').textContent=A?'Cómo se ve tu bot':'Cómo se ve el bot de los clientes';$('baps').textContent=A?'— solo vos':'— lo ven todos';
  $('bver').href=A?'tffy.html':'tffy.html?cliente';$('bnom').placeholder=A?BOT.NOMBRE_ADMIN:BOT.NOMBRE_CLIENTES;
- $('bfts').textContent=A?'— privada: solo la ves vos':'— la ven todos los clientes';$('bplt').textContent=A?'Preguntas privadas':'Preguntas de los clientes';
- $('bpq').placeholder=A?'¿Cuál es la clave del proveedor X?':'¿Hacen envíos a domicilio?';$('bpr').placeholder=A?'Anotá acá lo que quieras tener a mano…':'Sí, entregamos los días…';
- if(A){$('bnom').value=localStorage.getItem('bot_nombre')||'';BOTIMG=BOT.okImg(localStorage.getItem('bot_img'));$('bcol').value=BOT.okCol(localStorage.getItem('bot_color'))||BCOL}
- else{$('bnom').value=BCLI.bot_nombre||'';BOTIMG=BOT.okImg(BCLI.bot_img);$('bcol').value=BOT.okCol(BCLI.bot_color)||BCOL}
- limpiaPreg();pintaBot();pintaPreg();pintaSin()}
-async function abrirBot(){const[a,b,c]=await Promise.all([sb.from('tffy_preguntas').select('*').order('orden').order('id'),sb.from('tffy_sin_respuesta').select('id,texto,fecha').eq('estado','nueva').order('fecha',{ascending:false}).limit(100),sb.from('tffy_config').select('bot_nombre,bot_img,bot_color,frase').eq('id',1).maybeSingle()]);
- if(a.error)return avisa(msg(a.error));PREG=a.data;SINR=b.error?[]:b.data;BCLI=c.data||{};$('bfrase').value=BCLI.frase||'';pintaFrn();botVista(BV)}
+ $('bfts').textContent='— la ven todos los clientes';$('bpq').placeholder='¿Hacen envíos a domicilio?';$('bpr').placeholder='Sí, entregamos los días…';
+ const d=A?{n:BADM.nombre,i:BADM.img,c:BADM.color}:{n:BCLI.bot_nombre,i:BCLI.bot_img,c:BCLI.bot_color};
+ $('bnom').value=d.n||'';BOTIMG=BOT.okImg(d.i);$('bcol').value=BOT.okCol(d.c)||BCOL;
+ limpiaPreg();pintaBot();pintaPreg();pintaSin();pintaFondos();pintaFrases()}
+async function abrirBot(){const[a,b,c,d,e]=await Promise.all([sb.from('tffy_preguntas').select('*').order('orden').order('id'),sb.from('tffy_sin_respuesta').select('id,texto,fecha').eq('estado','nueva').order('fecha',{ascending:false}).limit(100),sb.from('tffy_config').select('bot_nombre,bot_img,bot_color,frase').eq('id',1).maybeSingle(),sb.from('bot_admin').select('*').eq('id',1).maybeSingle(),sb.from('bot_admin_fondos').select('id,img').order('orden').order('id')]);
+ if(a.error)return avisa(msg(a.error));PREG=a.data;SINR=b.error?[]:b.data;BCLI=c.data||{};BADM=d.data||{};FONDOS=e.data||[];$('bfrase').value=BCLI.frase||'';pintaFrn();botVista(BV)}
+// Lo que vino del bot administrativo queda copiado en este teléfono (para el botón del encabezado y el catálogo)
+function copiaAdm(){BOT.ponAdmin({nombre:BADM.nombre||'',img:BADM.img||'',color:BADM.color||'',frases:BADM.frases||[]});pintaHbot()}
+// Al entrar: trae el bot administrativo. Si todavía está vacío y en esta compu había uno guardado (versión anterior), lo sube.
+async function sincBotAdmin(){const{data}=await sb.from('bot_admin').select('*').eq('id',1).maybeSingle();if(!data)return;BADM=data;
+ const v={nombre:localStorage.getItem('bot_nombre')||'',img:BOT.okImg(localStorage.getItem('bot_img')),color:BOT.okCol(localStorage.getItem('bot_color'))};
+ if(!data.nombre&&!data.img&&!data.color&&(v.nombre||v.img||v.color)){const o={nombre:v.nombre||null,img:v.img||null,color:v.color||null,cambiado:new Date().toISOString()};
+  const{error}=await sb.from('bot_admin').update(o).eq('id',1);if(!error){Object.assign(BADM,o);['bot_nombre','bot_img','bot_color'].forEach(k=>localStorage.removeItem(k))}}
+ copiaAdm()}
 function pintaBot(){const a=$('bav'),c=$('bcol').value;a.style.borderColor=c;a.style.color=c;$('bqimg').hidden=!BOTIMG;BOT.pintaAvatar(a,BOTIMG,$('bnom').value.trim()||$('bnom').placeholder)}
 // Achica una imagen (lado mayor = max; si cuadrado, recorta al centro) y la devuelve como texto
-function achica(f,max,cuadrado){return new Promise((ok,mal)=>{const u=URL.createObjectURL(f),im=new Image();
+function achica(f,max,cuadrado,cal=.82){return new Promise((ok,mal)=>{const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{let w=im.width,h=im.height,sx=0,sy=0,sw=w,sh=h;if(cuadrado){const m=Math.min(w,h);sx=(w-m)/2;sy=(h-m)/2;sw=sh=m;w=h=max}else{const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k)}
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,sx,sy,sw,sh,0,0,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,sx,sy,sw,sh,0,0,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',cal))};
  im.onerror=()=>{URL.revokeObjectURL(u);mal()};im.src=u})}
 async function botImagen(f){if(!f){BOTIMG='';return pintaBot()}try{BOTIMG=await achica(f,160,true);pintaBot()}catch{avisa('No se pudo abrir esa imagen.')}}
 async function guardaBot(){const n=$('bnom').value.replace(/\s+/g,' ').trim().slice(0,20),c=$('bcol').value.toLowerCase()==BCOL?'':$('bcol').value;
- if(BV=='a'){const ok=BOT.cambia(n)!==null&&BOT.ponImagen(BOTIMG)&&BOT.ponColor(c);if(!ok)return avisa('No se pudo guardar en este teléfono (puede que la imagen sea muy pesada).');pintaHbot();return toast('Listo, tu bot quedó guardado en este teléfono')}
+ if(BV=='a'){const o={nombre:n||null,img:BOTIMG||null,color:c||null,cambiado:new Date().toISOString()};const{error}=await sb.from('bot_admin').update(o).eq('id',1);if(error)return avisa(msg(error));Object.assign(BADM,o);copiaAdm();return toast('Listo: tu bot quedó igual en la compu y en el teléfono')}
  const o={bot_nombre:n||null,bot_img:BOTIMG||null,bot_color:c||null};const{error}=await sb.from('tffy_config').update(o).eq('id',1);if(error)return avisa(msg(error));Object.assign(BCLI,o);BOT.actualiza(CFG.URL,CFG.KEY);toast('Listo: así lo ven ahora los clientes')}
 async function botDeSiempre(){const A=BV=='a';if(!await confirma(A?'¿Volver tu bot a como era? (nombre '+BOT.NOMBRE_ADMIN+', sin imagen y color violeta)':'¿Volver el bot de los clientes a como era? (nombre '+BOT.NOMBRE_CLIENTES+', sin imagen y color violeta)'))return;
  $('bnom').value='';BOTIMG='';$('bcol').value=BCOL;await guardaBot()}
@@ -566,7 +580,7 @@ function pintaHbot(){const a=$('hbot');if(!a)return;a.title='Abrir tu bot ('+BOT
  if(BOT.imagen()){const g=document.createElement('img');g.src=BOT.imagen();g.alt='';g.style.cssText='width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:-5px;margin-right:4px';a.append(g,'¿Cómo puedo ayudarte?')}else a.textContent='💬 ¿Cómo puedo ayudarte?'}
 function pintaFrn(){$('bfrn').textContent=($('bfrase').value.trim()?'Se está mostrando':'Sin frase: no se muestra nada')}
 async function guardaFrase(){const t=$('bfrase').value.replace(/\s+/g,' ').trim();const{error}=await sb.from('tffy_config').update({frase:t||null}).eq('id',1);if(error)return avisa(msg(error));BCLI.frase=t;$('bfrase').value=t;pintaFrn();BOT.actualiza(CFG.URL,CFG.KEY);toast(t?'Frase guardada: ya la ven los clientes':'Frase quitada')}
-function pintaPreg(){const L=PREG.filter(p=>!!p.privada==(BV=='a'));$('bpn').textContent='('+L.length+')';$('bpl').innerHTML=L.map(p=>`<div style="border-top:1px solid var(--b);padding:8px 0;${p.activo?'':'opacity:.55'}"><b>${esc(p.pregunta)}</b>${p.activo?'':' <span class="tag">oculta</span>'}<div class="m" style="white-space:pre-line;margin:4px 0">${esc(p.respuesta)}</div>${BOT.okImg(p.imagen)?`<img src="${p.imagen}" alt="" style="max-height:90px;border-radius:6px;margin-bottom:6px">`:''}
+function pintaPreg(){const L=PREG.filter(p=>!p.privada);$('bpn').textContent='('+L.length+')';$('bpl').innerHTML=L.map(p=>`<div style="border-top:1px solid var(--b);padding:8px 0;${p.activo?'':'opacity:.55'}"><b>${esc(p.pregunta)}</b>${p.activo?'':' <span class="tag">oculta</span>'}<div class="m" style="white-space:pre-line;margin:4px 0">${esc(p.respuesta)}</div>${BOT.okImg(p.imagen)?`<img src="${p.imagen}" alt="" style="max-height:90px;border-radius:6px;margin-bottom:6px">`:''}
  <div class="r" style="gap:6px;flex-wrap:wrap"><button type="button" class="s" onclick="editaPreg(${p.id})">✏️ Editar</button><button type="button" class="s" onclick="ocultaPreg(${p.id})">${p.activo?'Ocultar':'Mostrar'}</button><button type="button" class="s" onclick="borraPreg(${p.id})">🗑️ Borrar</button></div></div>`).join('')||'<p class="m">Todavía no hay preguntas.</p>'}
 function pintaSin(){const n=SINR.length;$('bsin').hidden=!n||BV=='a';$('nbot').hidden=!n;$('nbot').textContent=n;$('bsinn').textContent='('+n+')';
  $('bsinl').innerHTML=SINR.map(r=>`<div class="r" style="gap:6px;align-items:center;border-top:1px solid var(--b);padding:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:160px">“${esc(r.texto)}” <span class="m">${new Date(r.fecha).toLocaleDateString('es-AR')}</span></span><button type="button" class="s" onclick="respondeSin(${r.id})">Responder</button><button type="button" class="s" onclick="marcaSin(${r.id},'descartada')">Descartar</button></div>`).join('')}
@@ -578,10 +592,21 @@ function limpiaPreg(){BPED=null;PIMG='';['bpq','bpr','bpc'].forEach(i=>$(i).valu
 async function guardaPreg(){const q=$('bpq').value.trim(),r=$('bpr').value.trim(),c=$('bpc').value.trim();if(!q||!r)return avisa('Escribí la pregunta y la respuesta.');
  const o={pregunta:q,respuesta:r,claves:c||null,imagen:PIMG||null};let e;
  if(BPED?.id)({error:e}=await sb.from('tffy_preguntas').update(o).eq('id',BPED.id));
- else{o.privada=BV=='a';o.orden=Math.max(0,...PREG.map(p=>p.orden||0))+1;({error:e}=await sb.from('tffy_preguntas').insert(o))}
+ else{o.orden=Math.max(0,...PREG.map(p=>p.orden||0))+1;({error:e}=await sb.from('tffy_preguntas').insert(o))}
  if(e)return avisa(msg(e));const sin=BPED?.sin,nueva=!BPED?.id;limpiaPreg();if(sin)await marcaSin(sin,'cargada');
  const{data}=await sb.from('tffy_preguntas').select('*').order('orden').order('id');if(data)PREG=data;pintaPreg();
- toast(nueva?(BV=='a'?'Pregunta privada guardada':'Pregunta agregada: ya la ven los clientes'):'Cambios guardados')}
+ toast(nueva?'Pregunta agregada: ya la ven los clientes':'Cambios guardados')}
+// Fondos y frases del bot administrativo (tablas bot_admin_fondos y bot_admin.frases; solo con sesión)
+function pintaFondos(){$('bfonm').textContent=FONDOS.length?FONDOS.length+(FONDOS.length>1?' fondos':' fondo'):'Todavía no hay fondos.';
+ $('bfonl').innerHTML=FONDOS.map(f=>`<div style="position:relative"><img src="${BOT.okImg(f.img)}" alt="" style="width:110px;height:150px;object-fit:cover;border-radius:8px;display:block"><button type="button" class="s" title="Quitar este fondo" onclick="borraFondo(${f.id})" style="position:absolute;top:4px;right:4px;padding:2px 7px">✕</button></div>`).join('')}
+async function agregaFondos(fs){fs=[...fs];if(!fs.length)return;let n=0;for(const f of fs){$('bfonm').textContent='Subiendo '+(n+1)+' de '+fs.length+'…';let img;try{img=await achica(f,1280,false,.78)}catch{avisa('No se pudo abrir '+f.name);continue}
+  const{data,error}=await sb.from('bot_admin_fondos').insert({img,orden:FONDOS.length}).select('id,img').single();if(error){avisa(msg(error));break}FONDOS.push(data);n++}
+ pintaFondos();if(n)toast(n>1?n+' fondos agregados':'Fondo agregado')}
+async function borraFondo(id){if(!await confirma('¿Quitar este fondo?'))return;const{error}=await sb.from('bot_admin_fondos').delete().eq('id',id);if(error)return avisa(msg(error));FONDOS=FONDOS.filter(f=>f.id!=id);pintaFondos()}
+function pintaFrases(){const L=Array.isArray(BADM.frases)?BADM.frases:[];$('bfrsl').innerHTML=L.map((t,i)=>`<div class="r" style="gap:6px;align-items:center;border-top:1px solid var(--b);padding:6px 0"><span style="flex:1">“${esc(t)}”</span><button type="button" class="s" onclick="borraFrase(${i})">🗑️</button></div>`).join('')||'<p class="m" style="margin:4px 0">Todavía no hay frases.</p>'}
+async function guardaFrases(L){const{error}=await sb.from('bot_admin').update({frases:L,cambiado:new Date().toISOString()}).eq('id',1);if(error){avisa(msg(error));return false}BADM.frases=L;copiaAdm();pintaFrases();return true}
+async function agregaFrase(){const t=$('bfrin').value.replace(/\s+/g,' ').trim();if(!t)return;if(await guardaFrases([...(BADM.frases||[]),t])){$('bfrin').value='';toast('Frase agregada')}}
+async function borraFrase(i){const L=[...(BADM.frases||[])];L.splice(i,1);guardaFrases(L)}
 async function ocultaPreg(id){const p=PREG.find(x=>x.id==id);const{error}=await sb.from('tffy_preguntas').update({activo:!p.activo}).eq('id',id);if(error)return avisa(msg(error));p.activo=!p.activo;pintaPreg()}
 async function borraPreg(id){const p=PREG.find(x=>x.id==id);if(!await confirma('¿Borrar la pregunta "'+p.pregunta+'"? No se puede deshacer. (Si solo querés que no aparezca, usá Ocultar.)'))return;
  const{error}=await sb.from('tffy_preguntas').delete().eq('id',id);if(error)return avisa(msg(error));PREG=PREG.filter(x=>x.id!=id);pintaPreg()}

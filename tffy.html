@@ -13,6 +13,9 @@
   header .av { width:38px; height:38px; border-radius:50%; background:#fff; color:var(--acc); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.8rem; }
   header b { display:block; font-size:1.05rem; } header small { opacity:.85; }
   header .ed { border:0; background:rgba(255,255,255,.18); border-radius:99px; padding:2px 7px; font-size:.8rem; cursor:pointer; vertical-align:1px; }
+  body.fondo #chat { background-size:cover; background-position:center; }
+  body.fondo .msg.bot, body.fondo .sug button { box-shadow:0 1px 6px rgba(0,0,0,.25); }
+  .frase { background:rgba(255,255,255,.93); border-left:4px solid var(--acc); font-style:italic; font-size:1.05rem; }
   #chat { flex:1; overflow-y:auto; padding:16px; max-width:640px; width:100%; margin:0 auto; }
   .msg { max-width:85%; padding:10px 13px; border-radius:14px; margin:6px 0; line-height:1.4; white-space:pre-wrap; }
   .bot { background:var(--card); box-shadow:0 1px 2px rgba(0,0,0,.08); border-bottom-left-radius:4px; }
@@ -34,6 +37,7 @@
 <div id="chat"></div>
 <form id="f"><input id="q" placeholder="Escribí tu pregunta…" autocomplete="off"><button>Enviar</button></form>
 <script src="bot-nombre.js"></script>
+<script>if (BOT.esAdmin) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>');</script>
 <script>
 // Nombre del bot: el título, el círculo violeta y el saludo usan el nombre que tenga este teléfono (ver bot-nombre.js)
 function pintaNombre() {
@@ -45,6 +49,7 @@ function pintaNombre() {
   const c = BOT.color(), s = document.documentElement.style;
   if (c) { s.setProperty("--acc", c); s.setProperty("--yo", c); } else { s.removeProperty("--acc"); s.removeProperty("--yo"); }
   document.getElementById("bpriv").hidden = !BOT.esAdmin;
+  document.getElementById("bed").hidden = BOT.esAdmin;  // tu bot se cambia en Administración > Bot
 }
 function renombrar() {
   const t = prompt(`¿Cómo querés que me llame? (hasta 20 letras)\nDejalo vacío para volver a "${BOT.DEF()}".`, BOT.nombre());
@@ -151,6 +156,25 @@ function responder(texto, directa) {
   }
 }
 
+// Bot administrativo (con la sesión abierta): trae de Supabase nombre, globo, color, frases y fondos
+// (los mismos en la compu y en el teléfono) y muestra un fondo y una frase al azar.
+async function miBot() {
+  const azar = L => L[Math.floor(Math.random() * L.length)];
+  let sb = null;
+  try { sb = supabase.createClient(URL_SB, KEY); await sb.auth.getSession(); } catch { sb = null; }
+  if (sb) {
+    if (await BOT.actualizaAdmin(sb)) pintaNombre();
+    const { data } = await sb.from("bot_admin_fondos").select("id");
+    if (data && data.length) {
+      const { data: f } = await sb.from("bot_admin_fondos").select("img").eq("id", azar(data).id).maybeSingle();
+      const im = BOT.okImg(f && f.img);
+      if (im) { chat.style.backgroundImage = `url("${im}")`; document.body.classList.add("fondo"); }
+    }
+  }
+  const fr = BOT.frases();
+  if (fr.length) decir(azar(fr), "bot frase");
+  else decir(`¡Hola! Soy ${BOT.nombre()}, tu bot privado. Tus frases y fondos los cargás en Administración > Bot.`);
+}
 document.getElementById("f").onsubmit = e => {
   e.preventDefault();
   const q = document.getElementById("q"); const t = q.value.trim();
@@ -159,21 +183,15 @@ document.getElementById("f").onsubmit = e => {
 
 (async () => {
   try {
-    // Con la sesión de Administración abierta se leen también las preguntas privadas (las del bot administrativo)
-    const PQ = `${URL_SB}/rest/v1/tffy_preguntas?select=pregunta,respuesta,claves,imagen,privada&activo=eq.true&order=privada.desc,orden`;
-    const tk = BOT.esAdmin && BOT.token();
-    let ra = tk ? await fetch(PQ, { headers: { apikey: KEY, Authorization: `Bearer ${tk}` } }) : null;
-    if (!ra || !ra.ok) ra = await fetch(PQ, { headers: H });
     const [a, b] = await Promise.all([
-      ra.json(),
+      fetch(`${URL_SB}/rest/v1/tffy_preguntas?select=pregunta,respuesta,claves,imagen&activo=eq.true&order=orden`, { headers: H }).then(r => r.json()),
       fetch(`${URL_SB}/rest/v1/tffy_config?select=whatsapp,sin_respuesta,reparto`, { headers: H }).then(r => r.json())
     ]);
     FAQ = a; CFG = b[0] || {};
+    if (BOT.esAdmin) { await miBot(); return; }
     if (await BOT.actualiza(URL_SB, KEY)) pintaNombre();
-    const priv = FAQ.filter(p => p.privada).length;
-    if (BOT.esAdmin) decir(`¡Hola! Soy ${BOT.nombre()}, tu bot privado. Además de las preguntas de los clientes, respondo tus ${priv} preguntas privadas (🔒), que solo ves vos.`);
-    else decir(`¡Hola! Soy ${BOT.nombre()}. Preguntame cómo usar el catálogo, o tocá una de estas preguntas:`);
-    sugerir(FAQ.slice(0, BOT.esAdmin ? 8 : 6));
+    decir(`¡Hola! Soy ${BOT.nombre()}. Preguntame cómo usar el catálogo, o tocá una de estas preguntas:`);
+    sugerir(FAQ.slice(0, 6));
   } catch (e) {
     decir("No pude conectarme. Probá de nuevo en un rato.");
   }

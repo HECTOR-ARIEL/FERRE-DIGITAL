@@ -281,7 +281,7 @@ En el buscador del catálogo hay dos botones nuevos. Los dos son gratis y funcio
 
 ## Pestaña "Bot" en Administración — 15/12/2026
 Arriba se elige qué bot editar:
-- **🔒 Bot administrativo** (solo para vos): nombre, imagen y color guardados en ese teléfono, y **preguntas privadas** (con imagen si querés) que solo aparecen en el bot cuando tenés la sesión de Administración abierta. Los clientes no las ven nunca (la base de datos no se las entrega).
+- **🔒 Bot administrativo** (solo para vos): nombre, imagen del globo, color, **fondos** (varios; cada vez que abrís el bot sale uno al azar) y **tus frases** (el bot te muestra una al abrirlo). Se guardan en Supabase (tablas `bot_admin` y `bot_admin_fondos`, que solo se leen con la sesión abierta), así se ven igual en la compu y en el teléfono. Los clientes no los ven nunca.
 - **👥 Bot de los clientes**: nombre, imagen y color que ven todos (cada cliente igual puede cambiarle el nombre con el lápiz ✏️ en su teléfono), las **preguntas** de los clientes, las que el bot no supo contestar y la **frase del día**.
 - **Frase del día**: se muestra arriba en el catálogo, debajo de "Catálogo". Si la dejás vacía no aparece nada.
 - "Ver cómo queda" abre el bot; para ver el de los clientes desde tu teléfono se abre `tffy.html?cliente`.
