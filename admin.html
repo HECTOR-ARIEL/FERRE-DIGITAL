@@ -471,7 +471,7 @@ function msgDlg(t,modo,def){const r=MSGQ.then(()=>new Promise(ok=>{const d=$('dm
  d.showModal();(modo=='pide'?i:si).focus();if(modo=='pide')i.select()}));MSGQ=r.catch(()=>{});return r}
 const avisa=t=>{msgDlg(String(t??''),'avisa')},confirma=t=>msgDlg(String(t??''),'confirma'),pide=(t,d)=>msgDlg(String(t??''),'pide',d);
 </script>
-<script src="config.js"></script><script src="escaner.js"></script><script src="buscar-foto.js"></script><script src="bot-nombre.js?v=5"></script>
+<script src="config.js"></script><script src="escaner.js"></script><script src="buscar-foto.js"></script><script src="bot-nombre.js?v=6"></script>
 <script>
 // El link del email de recuperación vuelve con "type=recovery" en la dirección (se mira antes de que Supabase la limpie)
 const RECUP=/type=recovery|error_code=otp_expired/.test(location.hash+location.search);
@@ -631,9 +631,9 @@ async function agregaFondos(fs){fs=[...fs];if(!fs.length)return;let n=0;for(cons
   const{data,error}=await sb.from('bot_admin_fondos').insert({img,orden:FONDOS.length}).select('id,img').single();if(error){avisa(msg(error));break}FONDOS.push(data);n++}
  pintaFondos();if(n)toast(n>1?n+' fondos agregados':'Fondo agregado')}
 async function borraFondo(id){if(!await confirma('¿Quitar este fondo?'))return;const{error}=await sb.from('bot_admin_fondos').delete().eq('id',id);if(error)return avisa(msg(error));FONDOS=FONDOS.filter(f=>f.id!=id);pintaFondos()}
-function pintaFrases(){const L=Array.isArray(BADM.frases)?BADM.frases:[];$('bfrsl').innerHTML=L.map((t,i)=>`<div class="r" style="gap:6px;align-items:center;border-top:1px solid var(--b);padding:6px 0"><span style="flex:1">“${esc(t)}”</span><button type="button" class="s" onclick="borraFrase(${i})">🗑️</button></div>`).join('')||'<p class="m" style="margin:4px 0">Todavía no hay frases.</p>'}
+function pintaFrases(){const L=BOT.frasesDe(BADM.frases);$('bfrsl').innerHTML=L.map((x,i)=>`<div class="r" style="gap:6px;align-items:center;border-top:1px solid var(--b);padding:6px 0"><span style="flex:1">“${esc(x.t)}”<br><small class="m">${x.f?'🕒 '+esc(BOT.fechaHora(x.f)):'Sin fecha (cargada antes)'}</small></span><button type="button" class="s" onclick="borraFrase(${i})">🗑️</button></div>`).join('')||'<p class="m" style="margin:4px 0">Todavía no hay frases.</p>'}
 async function guardaFrases(L){const{error}=await sb.from('bot_admin').update({frases:L,cambiado:new Date().toISOString()}).eq('id',1);if(error){avisa(msg(error));return false}BADM.frases=L;copiaAdm();pintaFrases();return true}
-async function agregaFrase(){const t=$('bfrin').value.replace(/\s+/g,' ').trim();if(!t)return;if(await guardaFrases([...(BADM.frases||[]),t])){$('bfrin').value='';toast('Frase agregada')}}
+async function agregaFrase(){const t=$('bfrin').value.replace(/\s+/g,' ').trim();if(!t)return;if(await guardaFrases([...(BADM.frases||[]),{t,f:new Date().toISOString()}])){$('bfrin').value='';toast('Frase agregada')}}
 async function borraFrase(i){const L=[...(BADM.frases||[])];L.splice(i,1);guardaFrases(L)}
 async function ocultaPreg(id){const p=PREG.find(x=>x.id==id);const{error}=await sb.from('tffy_preguntas').update({activo:!p.activo}).eq('id',id);if(error)return avisa(msg(error));p.activo=!p.activo;pintaPreg()}
 async function borraPreg(id){const p=PREG.find(x=>x.id==id);if(!await confirma('¿Borrar la pregunta "'+p.pregunta+'"? No se puede deshacer. (Si solo querés que no aparezca, usá Ocultar.)'))return;

@@ -15,6 +15,7 @@
   header .ed { border:0; background:rgba(255,255,255,.18); border-radius:99px; padding:2px 7px; font-size:.8rem; cursor:pointer; vertical-align:1px; }
   body.fondo #chat { background-size:cover; background-position:center; }
   body.fondo .msg.bot, body.fondo .sug button { box-shadow:0 1px 6px rgba(0,0,0,.25); }
+  .frase .fh { font-style:normal; font-size:.75rem; color:#6b7280; margin-top:6px; text-align:right; }
   .frase { background:rgba(255,255,255,.93); border-left:4px solid var(--acc); font-style:italic; font-size:1.05rem; }
   /* Collage de fotos del bot administrativo */
   .collage { columns:3 110px; column-gap:8px; margin:8px 0 14px; }
@@ -47,7 +48,7 @@
 <div id="chat"></div>
 <div id="ver" hidden><img id="verimg" alt=""><button class="x" onclick="cierraFoto()" aria-label="Cerrar">✕</button><button class="ant" onclick="pasaFoto(-1)" aria-label="Anterior">‹</button><button class="sig" onclick="pasaFoto(1)" aria-label="Siguiente">›</button><div class="n" id="vern"></div></div>
 <form id="f"><input id="q" placeholder="Escribí tu pregunta…" autocomplete="off"><button>Enviar</button></form>
-<script src="bot-nombre.js?v=5"></script>
+<script src="bot-nombre.js?v=6"></script>
 <script>if (BOT.esAdmin) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>');</script>
 <script>
 // Nombre del bot: el título, el círculo violeta y el saludo usan el nombre que tenga este teléfono (ver bot-nombre.js)
@@ -183,7 +184,7 @@ async function miBot() {
     if (fotos.length) { chat.style.backgroundImage = `url("${azar(fotos)}")`; document.body.classList.add("fondo"); }
   }
   const fr = BOT.frases();
-  if (fr.length) fr.forEach(t => decir(t, "bot frase"));  // todas tus frases, en el orden en que las cargaste
+  if (fr.length) fr.forEach(x => { const f = document.createElement("div"); f.className = "fh"; f.textContent = x.f ? "🕒 " + BOT.fechaHora(x.f) : ""; decir(x.t, "bot frase", x.f ? f : null); });  // todas tus frases, en el orden en que las cargaste
   else decir(`¡Hola! Soy ${BOT.nombre()}, tu bot privado. Tus frases y fondos los cargás en Administración > Bot.`);
   // Todas las fotos en un collage: se baja con el dedo y se toca una para verla grande (y deslizar entre ellas)
   if (fotos.length) {

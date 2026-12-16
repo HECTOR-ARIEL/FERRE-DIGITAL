@@ -24,7 +24,11 @@ window.BOT=(function(){
  const ref=()=>({nombre:limpia(REF.nombre)||NOMBRE_CLIENTES,img:okImg(REF.img),color:okCol(REF.color),frase:String(REF.frase||'').trim(),colores:colores(REF.colores)});
  // Colores del fondo de la frase del día ("#aaaaaa,#bbbbbb,…"); vacío = el arcoíris de siempre
  function colores(v){return String(v||'').split(',').map(okCol).filter(Boolean).slice(0,5)}
- const adm=()=>({nombre:limpia(ADM.nombre)||NOMBRE_ADMIN,img:okImg(ADM.img),color:okCol(ADM.color),frases:(Array.isArray(ADM.frases)?ADM.frases:[]).map(String).filter(Boolean)});
+ const adm=()=>({nombre:limpia(ADM.nombre)||NOMBRE_ADMIN,img:okImg(ADM.img),color:okCol(ADM.color),frases:frasesDe(ADM.frases)});
+ // Frases del bot administrativo: {t: texto, f: fecha y hora en que se cargó}. Las viejas (solo texto) no tienen fecha.
+ function frasesDe(L){return(Array.isArray(L)?L:[]).map(x=>typeof x=='string'?{t:x,f:''}:{t:String(x?.t||''),f:String(x?.f||'')}).filter(x=>x.t.trim())}
+ // "16/12/2026 17:05 hs"
+ function fechaHora(f){const d=new Date(f);return f&&!isNaN(d)?d.toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','')+' hs':''}
  const DEF=()=>esAdmin?NOMBRE_ADMIN:ref().nombre;
  const nombre=()=>esAdmin?adm().nombre:(comoCliente?'':limpia(lee(K)))||ref().nombre;
  const imagen=()=>esAdmin?adm().img:ref().img;
@@ -51,5 +55,5 @@ window.BOT=(function(){
  function pintaFrase(el,t,cols=ref().colores){t=String(t||'').trim();el.textContent='';
   el.style.backgroundImage=cols.length>1?`linear-gradient(100deg,${[...cols,cols[0]].join(',')})`:cols.length?`linear-gradient(${cols[0]},${cols[0]})`:'';if(!t)return;const re=/(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*)/gu;
   if(!re.test(t))t='🔥 '+t;re.lastIndex=0;let k=0;t.split(re).forEach((p,i)=>{if(!p)return;if(i%2){const s=document.createElement('span');s.className='emo';s.style.animationDelay=(k++*.15)+'s';s.textContent=p;el.append(s)}else el.append(p)})}
- return{pintaFrase,nombre,iniciales,cambia,DEF,esAdmin,comoCliente,imagen,color,ref,adm,frase:()=>ref().frase,frases:()=>adm().frases,pintaAvatar,actualiza,actualizaAdmin,ponAdmin,okImg,okCol,
+ return{pintaFrase,nombre,iniciales,cambia,DEF,esAdmin,comoCliente,imagen,color,ref,adm,frase:()=>ref().frase,frases:()=>adm().frases,pintaAvatar,frasesDe,fechaHora,actualiza,actualizaAdmin,ponAdmin,okImg,okCol,
   NOMBRE_ADMIN,NOMBRE_CLIENTES}})();
