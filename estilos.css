@@ -81,3 +81,11 @@ button:disabled{opacity:.6;cursor:wait}
 @keyframes fraseEntra{0%{opacity:0;transform:scale(.4) rotate(-6deg)}100%{opacity:1;transform:scale(1)}}
 @media(max-width:520px){#frase,.frase-dia{font-size:15.5px;padding:6px 12px;-webkit-line-clamp:4}}
 @media(prefers-reduced-motion:reduce){#frase,#frase::after,.frase-dia,.frase-dia::after,.emo{animation:none}}
+
+/* Temporizador del bot administrativo (arriba en Administración; solo con la sesión abierta) */
+#tmr,.tmr{--tc:#0ea5e9;align-self:flex-start;display:inline-block;padding:5px 14px;border-radius:999px;border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 18%,#0b0b0b);color:#fff;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;box-shadow:0 0 10px color-mix(in srgb,var(--tc) 55%,transparent);cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#tmr[hidden],.tmr[hidden]{display:none}
+#tmr.fin,.tmr.fin{animation:tmrFin 1s steps(2) infinite}
+@keyframes tmrFin{50%{background:var(--tc);box-shadow:0 0 22px var(--tc)}}
+@media(max-width:520px){#tmr,.tmr{font-size:14px;padding:4px 10px}}
+@media(prefers-reduced-motion:reduce){#tmr.fin,.tmr.fin{animation:none;background:var(--tc)}}

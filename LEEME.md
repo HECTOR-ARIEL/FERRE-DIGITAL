@@ -287,3 +287,7 @@ Arriba se elige qué bot editar:
 - "Ver cómo queda" abre el bot; para ver el de los clientes desde tu teléfono se abre `tffy.html?cliente`.
 - En Administración, el botón de arriba **💬 ¿Cómo puedo ayudarte?** lleva directo a Bot > Bot administrativo.
 - En tu bot: todas tus fotos aparecen en un collage (**🖼️ Mis fotos**); tocando una se ve grande y se pasa a la siguiente deslizando o con las flechas. Arriba, **← Administración** vuelve a la pestaña Bot.
+
+
+### Temporizador (solo Administración)
+En Administración > Bot > 🔒 Bot administrativo, al lado de "Ver cómo queda", el botón **⏱️ Temporizador**: qué es (opcional), día y hora en que termina (o los botones +5 min … +1 semana) y color. Se ve arriba en Administración contando hacia atrás; al llegar a cero titila, vibra y suena (si la página está abierta). Tocarlo lleva a editarlo. Se guarda en `bot_admin.timer` (solo con la sesión abierta; los clientes no lo ven).

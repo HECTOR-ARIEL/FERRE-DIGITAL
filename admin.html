@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css?v=frase3"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css?v=tmr1"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
 <style>
 header b{font-size:18px}
 #login{max-width:380px;margin:40px auto;display:grid;gap:12px}#login h2{margin:0}label{display:grid;gap:4px;font-size:13px;color:var(--m)}
@@ -73,7 +73,7 @@ dialog{overflow:auto}
 #hfil button,#hdia button{flex:1 1 auto;min-width:max-content;white-space:nowrap;padding:8px 10px}
 @media(max-width:520px){#hfil button,#hdia button{font-size:14px;padding:7px 8px}}
 </style></head><body>
-<header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><div class="tt"><b>Administración</b><span id="frase" hidden role="button" tabindex="0" style="cursor:pointer" title="Frase del día que ven los clientes en el catálogo. Tocala para cambiarla." onclick="irFraseDia()"></span></div></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
+<header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><div class="tt"><b>Administración</b><span id="frase" hidden role="button" tabindex="0" style="cursor:pointer" title="Frase del día que ven los clientes en el catálogo. Tocala para cambiarla." onclick="irFraseDia()"></span><span id="tmr" hidden role="button" tabindex="0" title="Tu temporizador (solo lo ves vos). Tocalo para cambiarlo." onclick="irTimer()"></span></div></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
 <div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="anch" class="s hide-sm" title="Cambiar el ancho de la página" onclick="ancho(1)">↔ Normal</button><a class="btn s" href="./">Ver catálogo</a><a class="btn s" href="#bot" id="hbot" onclick="event.preventDefault();irMiBot()" title="Editar tu bot administrativo">💬 ¿Cómo puedo ayudarte?</a><button id="out" class="s" hidden onclick="salir()">Salir</button></div></header>
 <main>
 <form id="login" class="c" hidden onsubmit="login(event)">
@@ -273,7 +273,18 @@ dialog{overflow:auto}
      <button type="button" class="s" id="bqimg" onclick="botImagen(null)">Quitar imagen</button>
      <label class="r" style="gap:6px;align-items:center">Color <input id="bcol" type="color" value="#5b21b6" style="width:56px!important;min-width:0;flex:none;height:34px;padding:2px" oninput="pintaBot()"></label></div>
    </div></div>
-  <div class="r" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" onclick="guardaBot()">Guardar</button><button type="button" class="s" onclick="botDeSiempre()">Volver a lo de siempre</button><a class="btn s" id="bver" href="tffy.html">Ver cómo queda</a></div>
+  <div class="r" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" onclick="guardaBot()">Guardar</button><button type="button" class="s" onclick="botDeSiempre()">Volver a lo de siempre</button><a class="btn s" id="bver" href="tffy.html">Ver cómo queda</a><button type="button" class="s" id="btmb" onclick="abreTimer()">⏱️ Temporizador</button></div>
+  <div id="btm" hidden style="margin-top:12px;border-top:1px solid var(--b);padding-top:10px">
+   <b>⏱️ Tu temporizador</b> <span class="m">— aparece arriba en Administración. Solo lo ves vos.</span>
+   <div style="display:grid;gap:8px;margin-top:8px">
+    <label>Qué es <span class="m">(opcional)</span><input id="btmt" maxlength="40" placeholder="Cerrar el pedido al proveedor" autocomplete="off" oninput="prevTimer()"></label>
+    <label>Termina el día y hora<input id="btmf" type="datetime-local" oninput="prevTimer()"></label>
+    <div class="r" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="m">Sumar:</span>
+     <button type="button" class="s" onclick="sumaTimer(5)">+5 min</button><button type="button" class="s" onclick="sumaTimer(15)">+15 min</button><button type="button" class="s" onclick="sumaTimer(30)">+30 min</button><button type="button" class="s" onclick="sumaTimer(60)">+1 hora</button><button type="button" class="s" onclick="sumaTimer(1440)">+1 día</button><button type="button" class="s" onclick="sumaTimer(10080)">+1 semana</button><button type="button" class="s" onclick="$('btmf').value='';prevTimer()">Borrar hora</button></div>
+    <label class="r" style="gap:6px;align-items:center">Color <input id="btmc" type="color" value="#0ea5e9" style="width:56px!important;min-width:0;flex:none;height:34px;padding:2px" oninput="prevTimer()"></label>
+    <div class="m">Así se ve arriba:</div><div><span id="btmp" class="tmr"></span></div>
+    <div class="r" style="gap:8px;flex-wrap:wrap"><button type="button" onclick="guardaTimer()">Guardar temporizador</button><button type="button" class="s" onclick="guardaTimer(true)">Quitar temporizador</button><span class="m" id="btmn"></span></div>
+   </div></div>
  </div>
  <div class="c" id="bsin" hidden><b>Preguntas que el bot no supo contestar</b> <span class="m" id="bsinn"></span><div id="bsinl" style="margin-top:8px"></div></div>
  <div class="c" id="bfon" hidden><b>Fondos de tu bot</b> <span class="m">— cada vez que abrís el bot aparece uno distinto. Podés poner varios.</span>
@@ -557,7 +568,7 @@ let BV='a',BOTIMG='',PREG=[],BPED=null,SINR=[],PIMG='',BCLI={},BADM={},FONDOS=[]
 const BCOL='#5b21b6';
 function botVista(v){BV=v;$('bsel-a').className=v=='a'?'':'s';$('bsel-c').className=v=='c'?'':'s';const A=v=='a';
  $('bseltx').textContent=A?'Solo para vos: lo ves con tu sesión abierta, igual en la compu y en el teléfono.':'El que ven todos los clientes. Cada cliente le puede cambiar el nombre en su teléfono.';
- $('bfr').hidden=A;$('bfon').hidden=!A;$('bfrs').hidden=!A;$('bqf').hidden=A;$('bql').hidden=A;
+ $('bfr').hidden=A;$('bfon').hidden=!A;$('btmb').hidden=!A;if(!A)$('btm').hidden=true;$('bfrs').hidden=!A;$('bqf').hidden=A;$('bql').hidden=A;
  $('bapt').textContent=A?'Cómo se ve tu bot':'Cómo se ve el bot de los clientes';$('baps').textContent=A?'— solo vos':'— lo ven todos';
  $('bver').href=A?'tffy.html':'tffy.html?cliente';$('bnom').placeholder=A?BOT.NOMBRE_ADMIN:BOT.NOMBRE_CLIENTES;
  $('bfts').textContent='— la ven todos los clientes';$('bpq').placeholder='¿Hacen envíos a domicilio?';$('bpr').placeholder='Sí, entregamos los días…';
@@ -567,7 +578,32 @@ function botVista(v){BV=v;$('bsel-a').className=v=='a'?'':'s';$('bsel-c').classN
 async function abrirBot(){const[a,b,c,d,e]=await Promise.all([sb.from('tffy_preguntas').select('*').order('orden').order('id'),sb.from('tffy_sin_respuesta').select('id,texto,fecha').eq('estado','nueva').order('fecha',{ascending:false}).limit(100),sb.from('tffy_config').select('bot_nombre,bot_img,bot_color,frase,frase_colores').eq('id',1).maybeSingle(),sb.from('bot_admin').select('*').eq('id',1).maybeSingle(),sb.from('bot_admin_fondos').select('id,img').order('orden').order('id')]);
  if(a.error)return avisa(msg(a.error));PREG=a.data;SINR=b.error?[]:b.data;BCLI=c.data||{};BADM=d.data||{};FONDOS=e.data||[];$('bfrase').value=BCLI.frase||'';FCOL=BCLI.frase_colores?BCLI.frase_colores.split(','):null;pintaFcol();pintaFrn();botVista(BV)}
 // Lo que vino del bot administrativo queda copiado en este teléfono (para el botón del encabezado y el catálogo)
-function copiaAdm(){BOT.ponAdmin({nombre:BADM.nombre||'',img:BADM.img||'',color:BADM.color||'',frases:BADM.frases||[]});pintaHbot()}
+function copiaAdm(){BOT.ponAdmin({nombre:BADM.nombre||'',img:BADM.img||'',color:BADM.color||'',frases:BADM.frases||[]});pintaHbot();pintaTimer()}
+// Temporizador del bot administrativo: {t: qué es, fin: fecha y hora en que termina, c: color}. Se guarda en bot_admin.timer (solo con la sesión abierta).
+let TMR_AVISO=null;
+const okTimer=x=>x&&x.fin&&!isNaN(new Date(x.fin))?{t:String(x.t||'').slice(0,40),fin:x.fin,c:BOT.okCol(x.c)||'#0ea5e9'}:null;
+// "2 d 03:15:20" / "03:15:20" / "15:20"
+function faltan(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return(d?d+' d ':'')+(d||h?p(h)+':':'')+p(m)+':'+p(x)}
+function textoTimer(x){const r=new Date(x.fin)-Date.now();return(r>0?'⏱️ ':'⏰ ')+(x.t?x.t+' · ':'')+(r>0?'faltan '+faltan(r):'¡Tiempo cumplido!')}
+function pintaUnTimer(el,x){el.hidden=!x;if(!x)return;el.textContent=textoTimer(x);el.style.setProperty('--tc',x.c);el.classList.toggle('fin',new Date(x.fin)<=Date.now())}
+function pintaTimer(){const x=okTimer(BADM.timer);pintaUnTimer($('tmr'),x);
+ // Aviso (vibra y suena) una sola vez, cuando llega a cero con la página abierta
+ if(x&&new Date(x.fin)<=Date.now()&&TMR_AVISO&&TMR_AVISO==x.fin){TMR_AVISO=null;try{navigator.vibrate&&navigator.vibrate([300,150,300,150,600])}catch{}
+  try{const a=new AudioContext();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3);o.connect(g).connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.3)})}catch{}}
+ else if(x&&new Date(x.fin)>Date.now())TMR_AVISO=x.fin}
+setInterval(()=>{if(BADM&&BADM.timer)pintaTimer();if(!$('btm').hidden)prevTimer(true)},1000);
+function irTimer(){irMiBot();setTimeout(()=>{abreTimer(true);$('btm').scrollIntoView({behavior:'smooth',block:'center'})},300)}
+// datetime-local usa la hora de acá: "2026-12-16T18:30"
+const aLocal=d=>{const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
+function abreTimer(abrir){const b=$('btm');b.hidden=abrir?false:!b.hidden;if(b.hidden)return;const x=okTimer(BADM.timer);
+ $('btmt').value=x?x.t:'';$('btmf').value=x?aLocal(new Date(x.fin)):'';$('btmc').value=x?x.c:'#0ea5e9';prevTimer()}
+function sumaTimer(min){const v=$('btmf').value&&new Date($('btmf').value),base=v&&v>Date.now()?v:new Date();$('btmf').value=aLocal(new Date(+base+min*60000));prevTimer()}
+function leeTimer(){const f=$('btmf').value;return f?okTimer({t:$('btmt').value.replace(/\s+/g,' ').trim(),fin:new Date(f).toISOString(),c:$('btmc').value}):null}
+function prevTimer(solo){const x=leeTimer(),p=$('btmp');p.hidden=!x;if(x)pintaUnTimer(p,x);if(solo)return;
+ const g=JSON.stringify(okTimer(BADM.timer))==JSON.stringify(x);$('btmn').textContent=!x?($('btmf').value?'':'Elegí cuándo termina'):(g?'Guardado':'Sin guardar')}
+async function guardaTimer(quitar){const x=quitar?null:leeTimer();if(!quitar&&!x)return avisa('Elegí el día y la hora en que termina.');
+ const{error}=await sb.from('bot_admin').update({timer:x,cambiado:new Date().toISOString()}).eq('id',1);if(error)return avisa(msg(error));
+ BADM.timer=x;TMR_AVISO=null;if(quitar){$('btmt').value='';$('btmf').value=''}pintaTimer();prevTimer();toast(quitar?'Temporizador quitado':'Temporizador guardado')}
 // Al entrar: trae el bot administrativo. Si todavía está vacío y en esta compu había uno guardado (versión anterior), lo sube.
 async function sincBotAdmin(){const{data}=await sb.from('bot_admin').select('*').eq('id',1).maybeSingle();if(!data)return;BADM=data;
  const v={nombre:localStorage.getItem('bot_nombre')||'',img:BOT.okImg(localStorage.getItem('bot_img')),color:BOT.okCol(localStorage.getItem('bot_color'))};

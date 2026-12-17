@@ -773,3 +773,6 @@ create policy "solo admin bot_admin_fondos" on bot_admin_fondos for all to authe
 -- Colores del fondo de la frase del día ("#aaaaaa,#bbbbbb,#cccccc"; vacío = arcoíris)
 alter table tffy_config add column if not exists frase_colores text;
 alter table tffy_config add constraint tffy_config_frase_colores_ok check (frase_colores is null or frase_colores ~ '^(#[0-9a-fA-F]{6})(,#[0-9a-fA-F]{6}){0,4}$') not valid;
+
+-- Temporizador del bot administrativo ({t, fin, c}); bot_admin ya es solo para la sesión abierta
+alter table bot_admin add column if not exists timer jsonb;
