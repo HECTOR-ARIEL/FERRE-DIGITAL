@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css?v=tmr1"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="estilos.css?v=tmr2"><script src="tema.js"></script><meta name="theme-color" content="#0d0d0d">
 <style>
 header b{font-size:18px}
 #login{max-width:380px;margin:40px auto;display:grid;gap:12px}#login h2{margin:0}label{display:grid;gap:4px;font-size:13px;color:var(--m)}
@@ -585,7 +585,13 @@ const okTimer=x=>x&&x.fin&&!isNaN(new Date(x.fin))?{t:String(x.t||'').slice(0,40
 // "2 d 03:15:20" / "03:15:20" / "15:20"
 function faltan(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return(d?d+' d ':'')+(d||h?p(h)+':':'')+p(m)+':'+p(x)}
 function textoTimer(x){const r=new Date(x.fin)-Date.now();return(r>0?'⏱️ ':'⏰ ')+(x.t?x.t+' · ':'')+(r>0?'faltan '+faltan(r):'¡Tiempo cumplido!')}
-function pintaUnTimer(el,x){el.hidden=!x;if(!x)return;el.textContent=textoTimer(x);el.style.setProperty('--tc',x.c);el.classList.toggle('fin',new Date(x.fin)<=Date.now())}
+// Reloj digital: días / horas / min / seg en números de reloj, que van bajando hasta la meta
+function pintaUnTimer(el,x){el.hidden=!x;if(!x)return;const fin=new Date(x.fin),r=Math.max(0,fin-Date.now()),s=Math.floor(r/1000),p=n=>String(n).padStart(2,'0');
+ el.style.setProperty('--tc',x.c);el.classList.toggle('fin',!r);el.title=textoTimer(x)+(el.id=='tmr'?' — tocalo para cambiarlo':'');
+ if(!el.firstChild||!el.querySelector('.tmr-d'))el.innerHTML='<div class="tmr-t"></div><div class="tmr-d"></div>';
+ el.querySelector('.tmr-t').textContent=(r?'⏱️ ':'⏰ ')+(x.t||'Temporizador')+(r?' · '+fin.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'}):' · ¡Tiempo cumplido!');
+ const v=[[Math.floor(s/86400),'días'],[p(Math.floor(s%86400/3600)),'horas'],[p(Math.floor(s%3600/60)),'min'],[p(s%60),'seg']],d=el.querySelector('.tmr-d');
+ const h=v.map(([n,l])=>`<span><b>${n}</b><small>${l}</small></span>`).join('<em>:</em>');if(d.innerHTML!=h)d.innerHTML=h;}
 function pintaTimer(){const x=okTimer(BADM.timer);pintaUnTimer($('tmr'),x);
  // Aviso (vibra y suena) una sola vez, cuando llega a cero con la página abierta
  if(x&&new Date(x.fin)<=Date.now()&&TMR_AVISO&&TMR_AVISO==x.fin){TMR_AVISO=null;try{navigator.vibrate&&navigator.vibrate([300,150,300,150,600])}catch{}
