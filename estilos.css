@@ -89,7 +89,7 @@ button:disabled{opacity:.6;cursor:wait}
 .tmr-t{font-size:14px;font-weight:800;color:#e5e7eb;margin-bottom:4px;overflow-wrap:anywhere;line-height:1.25}
 .tmr-d{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
 .tmr-d span{display:flex;flex-direction:column;align-items:center}
-.tmr-d b{font-family:Digital,'Courier New',monospace;font-weight:700;font-size:var(--tf,32px);line-height:1.1;color:transparent;-webkit-text-stroke:calc(var(--tf,32px)/20) var(--tc);text-shadow:0 0 8px color-mix(in srgb,var(--tc) 45%,transparent);letter-spacing:2px}
+.tmr-d .n{display:block;font-style:normal;font-family:Digital,'Courier New',monospace;font-weight:700;font-size:var(--tf,32px);line-height:1.1;color:transparent;-webkit-text-stroke:calc(var(--tf,32px)/20) var(--tc);text-shadow:0 0 8px color-mix(in srgb,var(--tc) 45%,transparent);letter-spacing:2px}
 .tmr-d small{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-top:2px}
 .tmr-d em{font-style:normal;font-family:Digital,monospace;font-weight:700;font-size:var(--tf,32px);line-height:1.1;color:transparent;-webkit-text-stroke:calc(var(--tf,32px)/20) var(--tc)}
 #tmr.fin,.tmr.fin{animation:tmrFin 1s steps(2) infinite}
