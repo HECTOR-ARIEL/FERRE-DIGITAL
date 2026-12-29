@@ -57,7 +57,7 @@
 <header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><h1>Controlá tu pedido</h1></div>
 <div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><a class="btn s" href="index.html">🛍️<span class="tx"> Catálogo</span></a></div></header>
 <main class="ctl">
-  <div class="intro"><h2>Mis pedidos</h2><p class="m" style="margin:0">Poné tu teléfono y mirá lo que pediste esta semana. Cuando te lo entreguemos, tildá lo que llegó y, si falta algo, avisanos por WhatsApp desde acá.</p></div>
+  <div class="intro"><h2>Mis pedidos</h2><p class="m" style="margin:0">Poné tu teléfono y mirá tus pedidos. Ves los de esta semana y con el filtro podés buscar los anteriores. Cuando te lo entreguemos, tildá lo que llegó y, si falta algo, avisanos por WhatsApp desde acá.</p></div>
 
   <div class="c" id="form">
     <label class="l" for="tel">Tu número de teléfono</label>
@@ -71,6 +71,15 @@
       <div class="saldo" id="saldo" hidden><span class="t">Saldo total</span><b id="saldoV"></b>
         <a class="ver-ped" id="verPed">Ver precio de cada pedido ▾</a>
         <ul class="lista-ped" id="listaPed" hidden></ul></div></div>
+    <label class="l" for="filtro" style="margin-top:10px">Mostrar pedidos de</label>
+    <select id="filtro" style="width:100%">
+      <option value="7">Esta semana</option>
+      <option value="14">Últimas 2 semanas</option>
+      <option value="30">Último mes</option>
+      <option value="90">Últimos 3 meses</option>
+      <option value="0">Todos mis pedidos</option>
+    </select>
+    <p class="m" id="vacio" hidden></p>
     <div id="pedidos" style="margin-top:10px"></div>
   </div>
 </main>
@@ -97,9 +106,10 @@ async function cargar() {
   if (tel.replace(/\D/g, "").length < 8) { $("err").textContent = "Escribí tu número de teléfono completo."; return; }
   try { datos = await rpc("control_mis_pedidos", { p_tel: tel }); }
   catch (e) { $("err").textContent = "No pudimos conectar. Probá de nuevo."; return; }
-  if (!datos || !datos.pedidos || !datos.pedidos.length) { $("err").textContent = "Ese número no es correcto o todavía no tiene pedidos."; return; }
+  if (!datos || !datos.pedidos || (!datos.pedidos.length && datos.saldo == null)) { $("err").textContent = "Ese número no es correcto o todavía no tiene pedidos."; return; }
   try { localStorage.setItem("ctrl_tel", tel); } catch (e) {}
   $("form").hidden = true; $("pedido").hidden = false;
+  $("filtro").value = "7";
   pintar();
 }
 
@@ -117,7 +127,10 @@ function pintarSaldo() {
     li.innerHTML = "<span></span><b></b>";
     li.children[0].textContent = `N° ${ped.numero} · ${new Date(ped.fecha).toLocaleDateString("es-AR")}`;
     li.children[1].textContent = ped.total != null ? plata(ped.total) : "—";
-    li.onclick = () => document.getElementById("ped-" + ped.numero)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    li.onclick = () => {
+      if (!document.getElementById("ped-" + ped.numero)) { $("filtro").value = "0"; pintar(); }
+      document.getElementById("ped-" + ped.numero)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     ul.appendChild(li);
   });
   $("verPed").onclick = () => { ul.hidden = !ul.hidden; $("verPed").textContent = ul.hidden ? "Ver precio de cada pedido ▾" : "Ocultar ▴"; };
@@ -126,7 +139,12 @@ function pintarSaldo() {
 function pintar() {
   pintarSaldo();
   $("pedidos").innerHTML = "";
-  datos.pedidos.forEach(ped => {
+  // Filtro por fecha. "Esta semana" incluye además lo que todavía no se entregó (hasta 30 días)
+  const dias = Number($("filtro").value), hace = f => f ? (Date.now() - new Date(f)) / 864e5 : Infinity;
+  const visibles = datos.pedidos.filter(p => !dias || hace(p.fecha) <= dias || hace(p.fecha_entrega) <= dias || (!p.entregado && hace(p.fecha) <= 30));
+  $("vacio").hidden = visibles.length > 0;
+  $("vacio").textContent = datos.pedidos.length ? "No hay pedidos en ese período. Cambiá el filtro para ver los anteriores." : "Todavía no tenés pedidos para mostrar.";
+  visibles.forEach(ped => {
     const c = document.createElement("div"); c.className = "c"; c.id = "ped-" + ped.numero;
     const f = new Date(ped.fecha).toLocaleDateString("es-AR");
     c.innerHTML = `<h3 style="font-size:1.1rem;margin:0">Pedido N° ${ped.numero} · ${f}</h3>`;
@@ -204,6 +222,7 @@ async function guardar(l, estado, v, ped) {
 $("ver").onclick = cargar;
 $("volver").onclick = () => { $("pedido").hidden = true; $("form").hidden = false; };
 try { $("tel").value = localStorage.getItem("ctrl_tel") || ""; } catch (e) {}
+$("filtro").onchange = () => pintar();
 </script>
 </body>
 </html>
