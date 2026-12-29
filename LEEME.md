@@ -291,3 +291,8 @@ Arriba se elige qué bot editar:
 
 ### Temporizador (solo Administración)
 En Administración > Bot > 🔒 Bot administrativo, al lado de "Ver cómo queda", el botón **⏱️ Temporizador**: qué es (opcional), día y hora en que termina (o los botones +5 min … +1 semana) y color. Se ve arriba en Administración como un reloj digital (días, horas, min, seg; fuente DSEG7 en `fuentes/`, licencia OFL) contando hacia atrás; al llegar a cero titila, vibra y suena (si la página está abierta). Tocarlo lleva a editarlo. Se guarda en `bot_admin.timer` (solo con la sesión abierta; los clientes no lo ven).
+
+## Tilde verde de pedido listo — 29/12/2026
+
+- En el **Historial** (ferretería), cuando en **Ver** tildás toda la mercadería de un presupuesto, aparece una tilde verde debajo de su casilla. Los productos sin stock o anulados no cuentan.
+- Las tildes se guardan en el aparato donde preparás el pedido: en otro celular o en la compu no se ven.

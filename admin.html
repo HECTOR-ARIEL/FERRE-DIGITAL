@@ -65,11 +65,13 @@ dialog{overflow:auto}
 /* teléfono: en el Historial cada presupuesto es una tarjeta (Nº, fecha y total arriba; cliente; botones abajo) para que la página no quede más ancha que la pantalla */
 @media(max-width:520px){table:has(#hist) thead tr{display:flex;align-items:center;gap:8px;padding:0 6px}table:has(#hist) thead th{border:0}table:has(#hist) thead th:not(.cc){display:none}
  #hist tr{display:grid;grid-template-columns:30px auto 1fr auto;align-items:center;column-gap:8px;row-gap:4px;padding:10px 6px;border-bottom:1px solid var(--b)}
- #hist td{border:0;padding:0;min-width:0}#hist td.hide-sm{display:none}#hist td:nth-child(1){grid-row:1;grid-column:1}#hist td:nth-child(2){grid-row:1;grid-column:2;font-weight:600}#hist td:nth-child(3){grid-row:1;grid-column:3;color:var(--m);font-size:14px}
+ #hist td{border:0;padding:0;min-width:0}#hist td.hide-sm{display:none}#hist td:nth-child(1){grid-row:1/3;grid-column:1;align-self:start;text-align:center}#hist td:nth-child(2){grid-row:1;grid-column:2;font-weight:600}#hist td:nth-child(3){grid-row:1;grid-column:3;color:var(--m);font-size:14px}
  #hist td:nth-child(4){grid-row:2;grid-column:2/5;overflow-wrap:anywhere}#hist td:nth-child(6){grid-row:1;grid-column:4}#hist td:nth-child(7){grid-row:3;grid-column:1/5}
  #hist .acc{flex-wrap:nowrap!important;justify-content:stretch!important;gap:6px}#hist .acc button{flex:1;padding:8px 6px}#hist td:only-child{grid-column:1/-1;grid-row:auto}}
 /* Historial: los botones de filtro no se pisan en el teléfono; si no entran en una fila, pasan a la siguiente */
 #hfil,#hdia{flex-wrap:wrap}
+/* tilde verde debajo de la casilla: pedido 100 % preparado */
+#hist .listo{display:flex;align-items:center;justify-content:center;width:22px;height:22px;margin:5px auto 0;border-radius:50%;background:#16a34a;color:#fff;font-size:14px;font-weight:700;line-height:1}
 #hfil button,#hdia button{flex:1 1 auto;min-width:max-content;white-space:nowrap;padding:8px 10px}
 @media(max-width:520px){#hfil button,#hdia button{font-size:14px;padding:7px 8px}}
 /* Pedidos de la semana: grilla tipo Excel (una columna por día, un cliente por casilla) */
@@ -1166,13 +1168,15 @@ async function cargaHist(){const t=$('hq').value.trim().replace(/[,()%*]/g,' ').
  pintaDiaT();cuentaPend();const{data,error}=await q;if(error)return /load failed|fetch/i.test(msg(error))?null:avisa(msg(error));H=data.slice(0,lh);const pend=p=>!p.entregado&&!p.unificado_en&&p.total>0;H=[...H.filter(pend),...H.filter(p=>!pend(p))];$('hmas').hidden=data.length<=lh;pintaHist()}
 function pintaHist(){const t=$('hq').value.trim();
  $('hist').innerHTML=H.map((p,i)=>{const f=new Date(p.fecha),ls=p.lineas||[],sin=ls.some(falta),na=ls.filter(l=>l.anulado).length;
-  return `<tr><td class="cc"><input type="checkbox" class="ck" ${selH.has(p.id)?'checked':''} onchange="this.checked?selH.add(${p.id}):selH.delete(${p.id});pintaHist()"><td class="cod">${p.id}<td>${f.toLocaleDateString('es')} <span class="m hide-sm">${f.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</span><td>${esc(p.cliente||'-')}${sin?' <span class="tag" style="color:var(--no)">Faltó stock</span>':''}${na&&na==ls.length?' <span class="tag" style="color:var(--no)">Anulado</span>':na?` <span class="tag">${na} anulado(s)</span>`:''}${p.une?` <span class="tag sec">Unifica Nº ${p.une.join(', ')}</span>`:''}${p.unificado_en?` <span class="tag">Unificado en Nº ${p.unificado_en}</span>`:''}${entTag(p,na==ls.length)}${diaTag(p)}<td class="n hide-sm">${ls.length-na}<td class="n"><b>${money(p.total)}</b><td class="n"><div class="acc" style="justify-content:flex-end;flex-wrap:nowrap">${p.unificado_en||na==ls.length?'':p.entregado?`<button class="s" title="Desmarcar entrega" onclick="entregar([${p.id}],false)">↩</button>`:`<button onclick="entregar([${p.id}],true)">Entregar</button>`}${p.une?`<button class="s" onclick="deshacerUnif(${i})">Deshacer</button>`:na<ls.length&&!p.unificado_en?`<button class="s" onclick="abrirAnular(${i})">Anular</button>`:''}<button onclick="verPres(${i})">Ver</button></div></tr>`}).join('')
+  return `<tr><td class="cc"><input type="checkbox" class="ck" ${selH.has(p.id)?'checked':''} onchange="this.checked?selH.add(${p.id}):selH.delete(${p.id});pintaHist()">${prepListo(p)?'<span class="listo" role="img" aria-label="Pedido listo" title="Pedido listo: toda la mercadería está tildada">✓</span>':''}<td class="cod">${p.id}<td>${f.toLocaleDateString('es')} <span class="m hide-sm">${f.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</span><td>${esc(p.cliente||'-')}${sin?' <span class="tag" style="color:var(--no)">Faltó stock</span>':''}${na&&na==ls.length?' <span class="tag" style="color:var(--no)">Anulado</span>':na?` <span class="tag">${na} anulado(s)</span>`:''}${p.une?` <span class="tag sec">Unifica Nº ${p.une.join(', ')}</span>`:''}${p.unificado_en?` <span class="tag">Unificado en Nº ${p.unificado_en}</span>`:''}${entTag(p,na==ls.length)}${diaTag(p)}<td class="n hide-sm">${ls.length-na}<td class="n"><b>${money(p.total)}</b><td class="n"><div class="acc" style="justify-content:flex-end;flex-wrap:nowrap">${p.unificado_en||na==ls.length?'':p.entregado?`<button class="s" title="Desmarcar entrega" onclick="entregar([${p.id}],false)">↩</button>`:`<button onclick="entregar([${p.id}],true)">Entregar</button>`}${p.une?`<button class="s" onclick="deshacerUnif(${i})">Deshacer</button>`:na<ls.length&&!p.unificado_en?`<button class="s" onclick="abrirAnular(${i})">Anular</button>`:''}<button onclick="verPres(${i})">Ver</button></div></tr>`}).join('')
   ||`<tr><td colspan="7" class="m">${t||HF||HD?'No hay presupuestos que coincidan con el filtro.':'Todavía no hay presupuestos.'}</tr>`;
  $('hall').checked=H.length>0&&H.every(p=>selH.has(p.id));$('hbar').hidden=!selH.size;$('hsel').textContent=selH.size;$('bunif').hidden=selH.size<2}
 // Ver un presupuesto sin descargar el PDF: lista para ir armando el pedido.
 // Los productos que vas preparando se tildan y quedan guardados en este dispositivo.
 let VER=null;
 const prepK=p=>'prep'+p.id,prepLee=p=>{try{return new Set(JSON.parse(leeLS(prepK(p))||'[]'))}catch{return new Set()}};
+// Pedido 100 % preparado: están tildados todos los productos que van (los anulados y los sin stock no cuentan)
+function prepListo(p){const ok=prepLee(p),van=(p.lineas||[]).map((l,j)=>[l,j]).filter(([l])=>!l.anulado&&+(l.disponible??l.cantidad)>0);return van.length>0&&van.every(([,j])=>ok.has(j))}
 function verPres(i){const p=typeof i=='object'?i:H[i];VER=p;const f=new Date(p.fecha);
  $('vert').textContent=`Nº ${p.id}${p.cliente?' · '+p.cliente:''}`;
  $('verd').textContent=f.toLocaleDateString('es')+' '+f.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})+' · Total '+money(p.total)+(p.entregado?' · Entregado':'');
@@ -1184,8 +1188,8 @@ function pintaVer(){const p=VER,ok=prepLee(p),ls=(p.lineas||[]).map((l,j)=>[l,j]
  const tot=ls.filter(([l])=>+(l.disponible??l.cantidad)>0).length,hechos=ls.filter(([l,j])=>ok.has(j)&&+(l.disponible??l.cantidad)>0).length;
  $('verp').textContent=tot?(hechos==tot?'✔ Pedido listo':`Preparados ${hechos} de ${tot}`):'';
  $('vera').innerHTML=p.une?.length?`<p class="m" style="font-size:13px;margin:6px 0 0">Reúne los presupuestos Nº ${p.une.join(', ')}.</p>`:''}
-function marcaPrep(j,v){const ok=prepLee(VER);v?ok.add(j):ok.delete(j);guardaLS(prepK(VER),JSON.stringify([...ok]));pintaVer()}
-function limpiaPrep(){try{localStorage.removeItem(prepK(VER))}catch{}pintaVer()}
+function marcaPrep(j,v){const ok=prepLee(VER);v?ok.add(j):ok.delete(j);guardaLS(prepK(VER),JSON.stringify([...ok]));pintaVer();if(H.length)pintaHist()}
+function limpiaPrep(){try{localStorage.removeItem(prepK(VER))}catch{}pintaVer();if(H.length)pintaHist()}
 // Entregas: cada presupuesto se marca como entregado (con la fecha). Los unificados siguen al presupuesto final.
 let HF='';
 // Historial > Controlados: lo que cada cliente tildó en "Mi pedido" (control.html). Primero los que tienen algo que no
