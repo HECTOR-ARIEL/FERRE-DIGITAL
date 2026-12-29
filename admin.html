@@ -72,6 +72,17 @@ dialog{overflow:auto}
 #hfil,#hdia{flex-wrap:wrap}
 #hfil button,#hdia button{flex:1 1 auto;min-width:max-content;white-space:nowrap;padding:8px 10px}
 @media(max-width:520px){#hfil button,#hdia button{font-size:14px;padding:7px 8px}}
+/* Pedidos de la semana: grilla tipo Excel (una columna por día, un cliente por casilla) */
+.semg{overflow:auto;max-height:65vh}
+.semg table{border-collapse:collapse;width:100%;table-layout:fixed}
+.semg th,.semg td{border:1px solid var(--b);padding:0;vertical-align:top;text-align:left;width:150px}
+.semg th{position:sticky;top:0;background:var(--c);padding:7px 8px;text-align:center;font-size:15px}
+.semg th.hoy{box-shadow:inset 0 -3px 0 #16a34a}
+.semg th small{display:block;white-space:normal;font-weight:400;font-size:12px;color:var(--m)}
+.semg td>button{all:unset;box-sizing:border-box;display:block;width:100%;padding:8px;cursor:pointer;overflow-wrap:anywhere}
+.semg td>button:focus-visible{outline:2px solid #16a34a;outline-offset:-2px}
+.semg td small{display:block;font-size:12px;color:var(--m)}
+.semg td>button.ok b{text-decoration:line-through;color:var(--m)}
 </style></head><body>
 <header><div class="brand"><img src="logo.jpg" alt="Distribuidor DEC"><div class="tt"><b>Administración</b><span id="frase" hidden role="button" tabindex="0" style="cursor:pointer" title="Frase del día que ven los clientes en el catálogo. Tocala para cambiarla." onclick="irFraseDia()"></span><span id="tmr" hidden role="button" tabindex="0" title="Tu temporizador (solo lo ves vos). Tocalo para cambiarlo." onclick="irTimer()"></span></div></div><div class="datos"><b>Héctor Ariel De Cia</b><span>Alias: <b class="sel">distri.dec</b></span><a href="tel:+543516522035">Tel: 351-6522-035</a></div>
 <div class="r"><button id="tema" class="s" onclick="cambiarTema()">◐</button><button id="anch" class="s hide-sm" title="Cambiar el ancho de la página" onclick="ancho(1)">↔ Normal</button><a class="btn s" href="./">Ver catálogo</a><a class="btn s" href="#bot" id="hbot" onclick="event.preventDefault();irMiBot()" title="Editar tu bot administrativo">💬 ¿Cómo puedo ayudarte?</a><button id="out" class="s" hidden onclick="salir()">Salir</button></div></header>
@@ -153,7 +164,8 @@ dialog{overflow:auto}
  <div class="c r"><input id="hq" type="search" placeholder="Buscar por cliente o Nº de presupuesto" oninput="clearTimeout(window._th);window._th=setTimeout(()=>{lh=30;cargaHist()},350)">
   <div class="seg" id="hfil" style="width:100%;margin:8px 0 0"><button type="button" data-f="" class="on" onclick="filHist(this)">Todos</button><button type="button" data-f="no" onclick="filHist(this)">Sin entregar <span id="hpend"></span></button><button type="button" data-f="si" onclick="filHist(this)">Entregados</button><button type="button" data-f="ctl" onclick="filHist(this)" title="Lo que los clientes tildaron en «Mi pedido»: qué llegó, qué no y qué llegó de menos">Controlados</button></div>
   <div class="seg" id="hdia" style="width:100%;margin:6px 0 0" title="Día de reparto de cada cliente"><button type="button" data-d="" class="on" onclick="filDia(this)">Todos</button><button type="button" data-d="mar" onclick="filDia(this)">Mar</button><button type="button" data-d="mie" onclick="filDia(this)">Mié</button><button type="button" data-d="jue" onclick="filDia(this)">Jue</button><button type="button" data-d="vie" onclick="filDia(this)">Vie</button><button type="button" data-d="sin" onclick="filDia(this)">Sin día</button></div>
-  <p class="m" id="hdiat" style="margin:6px 0 0;font-size:13px" hidden></p></div>
+  <p class="m" id="hdiat" style="margin:6px 0 0;font-size:13px" hidden></p>
+  <button type="button" style="width:100%;margin-top:8px;flex-basis:100%" onclick="abrirSemana()">📅 Pedidos de la semana</button></div>
  <div id="hctl" hidden></div>
  <div class="c w fija" id="htab" style="padding:0"><table><thead><tr><th class="cc"><input type="checkbox" class="ck" id="hall" title="Seleccionar todos los mostrados" onchange="H.forEach(p=>this.checked?selH.add(p.id):selH.delete(p.id));pintaHist()"></th><th>Nº</th><th>Fecha</th><th>Cliente</th><th class="n hide-sm">Productos</th><th class="n">Total</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
  <p style="text-align:center"><button id="hmas" class="s" hidden onclick="lh+=30;cargaHist()">Ver más</button></p>
@@ -357,7 +369,8 @@ dialog{overflow:auto}
  <div class="acc"><button type="button" class="s" onclick="$('dpago').close()">No cargar en Caja</button></div>
 </form></dialog>
 
-<dialog id="ddia"><form method="dialog"><h3 id="ddiat" style="margin-top:0">Día de entrega</h3><p class="m" style="margin:0 0 10px;font-size:14px">Elegí qué día se le entrega a este cliente. Después puedes filtrar el Historial por ese día.</p><div id="ddial" style="display:grid;gap:6px"></div><div class="acc" style="margin-top:12px"><button class="s" value="x">Cerrar</button></div></form></dialog>
+<dialog id="dsem" style="width:min(1100px,96vw);max-width:96vw"><form method="dialog"><h3 id="semt" style="margin:0 0 4px">Pedidos de la semana</h3><p class="m" style="margin:0 0 8px;font-size:13px">Toca un cliente para ver qué hay que prepararle. En el teléfono, desliza hacia el costado para ver los otros días.</p><div id="semg" class="semg"></div><div class="acc" style="margin-top:12px"><button class="s" value="x">Cerrar</button></div></form></dialog>
+<dialog id="ddia"><form method="dialog"><h3 id="ddiat" style="margin-top:0">Día de entrega</h3><p class="m" id="ddiap" style="margin:0 0 10px;font-size:14px">Elegí qué día se le entrega a este cliente. Después puedes filtrar el Historial por ese día.</p><div id="ddial" style="display:grid;gap:6px"></div><div class="acc" style="margin-top:12px"><button class="s" value="x">Cerrar</button></div></form></dialog>
 <dialog id="dcli"><form method="dialog" onsubmit="guardaCli(event)">
  <div class="r" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><h2 id="clt" style="margin:0"></h2><button type="button" class="s" onclick="renombraCli(CJC)">✎ Editar nombre</button></div>
  <div class="r" style="align-items:flex-end"><label style="flex:1;min-width:180px">Teléfono<input id="clte" inputmode="tel" autocomplete="off" placeholder="351…"></label><button type="button" class="s" onclick="guardaTelCli()">Guardar teléfono</button></div>
@@ -1160,7 +1173,7 @@ function pintaHist(){const t=$('hq').value.trim();
 // Los productos que vas preparando se tildan y quedan guardados en este dispositivo.
 let VER=null;
 const prepK=p=>'prep'+p.id,prepLee=p=>{try{return new Set(JSON.parse(leeLS(prepK(p))||'[]'))}catch{return new Set()}};
-function verPres(i){const p=H[i];VER=p;const f=new Date(p.fecha);
+function verPres(i){const p=typeof i=='object'?i:H[i];VER=p;const f=new Date(p.fecha);
  $('vert').textContent=`Nº ${p.id}${p.cliente?' · '+p.cliente:''}`;
  $('verd').textContent=f.toLocaleDateString('es')+' '+f.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})+' · Total '+money(p.total)+(p.entregado?' · Entregado':'');
  pintaVer();$('dver').showModal();$('verl').scrollTop=0}
@@ -1208,7 +1221,7 @@ function pintaDiaT(){const t=$('hdiat');if(!HD)return t.hidden=true;t.hidden=fal
  if(HD=='sin'){t.textContent='Clientes que todavía no tienen día de entrega. Toca "+ día" para asignarlo.';return}
  const n=CLI.filter(c=>c.dia_entrega==HD).map(c=>c.nombre);
  t.textContent=`${DIAS[HD]}${DZ[HD]?' · '+DZ[HD]:''} · ${n.length?n.length+' cliente(s): '+n.join(', '):'todavía ningún cliente tiene este día'}`}
-function eligeDia(nombre){const d=cliDe(nombre)?.dia_entrega||'';$('ddiat').textContent='Día de entrega · '+nombre;
+function eligeDia(nombre){const d=cliDe(nombre)?.dia_entrega||'';$('ddiat').textContent='Día de entrega · '+nombre;$('ddiap').hidden=false;
  $('ddial').innerHTML=[...['mar','mie','jue','vie','lun','sab'].map(k=>[k,DIAS[k]+(DZ[k]?' · '+DZ[k]:'')]),['','Sin día']]
   .map(([k,t])=>`<button type="button" class="${k==d?'':'s'}" style="text-align:left" onclick="$('ddia').close();ponDia(${JSON.stringify(nombre).replace(/"/g,'&quot;')},${k?`'${k}'`:'null'})">${k==d?'✔ ':''}${t}</button>`).join('');
  $('ddia').showModal()}
@@ -1219,6 +1232,42 @@ async function ponDia(nombre,d){if(!CLI_OK)return avisa('Falta actualizar la bas
  else{const{data,error}=await sb.from('clientes').insert({nombre,dia_entrega:d}).select().single();if(error)return avisa(msg(error));CLI.push(data);CLI.sort((a,b)=>a.nombre.localeCompare(b.nombre));pintaLisCli()}
  toast(d?`${nombre}: entrega el ${DIAS[d].toLowerCase()}`:`${nombre}: sin día de entrega`);
  if(!$('dcli').open||norm(CJC)!=norm(nombre))HD?cargaHist():pintaHist();else $('cldia').value=d||''}
+// Historial > Pedidos de la semana: una columna por día de reparto y abajo los clientes a los que hay que prepararles el pedido.
+// Entran los presupuestos sin entregar, los entregados esta semana (tachados) y los pedidos web nuevos.
+let SEM=[];
+async function abrirSemana(){const g=$('semg'),hoy=new Date(),lun=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-(hoy.getDay()+6)%7);
+ if(hoy.getDay()==0)lun.setDate(lun.getDate()+7); // el domingo ya muestra la semana que empieza
+ const dia=i=>new Date(lun.getFullYear(),lun.getMonth(),lun.getDate()+i),largo=d=>d.toLocaleDateString('es',{day:'numeric',month:'long'});
+ $('semt').textContent=`Semana del ${largo(lun)} al ${largo(dia(5))}`;g.innerHTML='<p class="m">Cargando…</p>';$('dsem').showModal();
+ let pr,web;
+ try{[pr,web]=await Promise.all([todos(()=>sb.from('presupuestos').select('*').or(`entregado.is.null,entregado.gte.${lun.toISOString()}`).is('unificado_en',null).gt('total',0).order('id')),
+   todos(()=>sb.from('solicitudes').select('id,cliente,telefono').eq('estado','nuevo').order('id'))])}
+ catch(e){return g.innerHTML=`<p class="m">${esc(msg(e))}</p>`}
+ SEM=pr.filter(p=>(p.lineas||[]).some(l=>!l.anulado));
+ const K=['lun','mar','mie','jue','vie','sab','sin'],col=Object.fromEntries(K.map(k=>[k,new Map()]));
+ const pone=(nom,c,k)=>{const n=nom||'Sin nombre',id=norm(n).trim();let x=col[k].get(id);if(!x)col[k].set(id,x={n,pr:[],web:[]});return x};
+ const diaDe=c=>c&&col[c.dia_entrega]?c.dia_entrega:'sin';
+ SEM.forEach((p,i)=>{const c=p.cliente?cliDe(p.cliente):null;pone(p.cliente,c,diaDe(c)).pr.push(i)});
+ web.forEach(s=>{const c=cliDe(s.cliente)||cliDeTel(s.telefono),n=c?.nombre||s.cliente;pone(n,c,diaDe(c)).web.push(s.id)});
+ const ver=K.filter(k=>['mar','mie','jue','vie'].includes(k)||col[k].size),L={};
+ for(const k of ver)L[k]=[...col[k].values()].sort((a,b)=>a.n.localeCompare(b.n));
+ const filas=Math.max(1,...ver.map(k=>L[k].length));
+ const celda=(x,k)=>{if(!x)return'<td>';const pend=x.pr.filter(i=>!SEM[i].entregado),hecho=x.pr.length&&!pend.length&&!x.web.length;
+  const det=[pend.length?'Nº '+pend.map(i=>SEM[i].id).join(', '):'',hecho?'✔ Entregado':'',x.web.length?'🛒 Pedido web: falta presupuesto':''].filter(Boolean).join(' · ');
+  return `<td><button type="button" class="${hecho?'ok':''}" onclick="verSemana('${k}',${L[k].indexOf(x)})"><b>${esc(x.n)}</b><small>${det}</small></button>`};
+ CSEM=L;
+ g.innerHTML=`<table style="min-width:${ver.length*135}px"><thead><tr>${ver.map(k=>{const i=K.indexOf(k),d=k=='sin'?null:dia(i);
+   return `<th class="${d&&d.toDateString()==hoy.toDateString()?'hoy':''}">${d?DIAS[k]+' '+d.getDate():'Sin día'}<small>${d?DZ[k]||'&nbsp;':'Falta asignar'}</small>`}).join('')}</tr></thead><tbody>${
+   Array.from({length:filas},(_,f)=>`<tr>${ver.map(k=>celda(L[k][f],k)).join('')}</tr>`).join('')}</tbody></table>${SEM.length||web.length?'':'<p class="m">No hay pedidos para esta semana.</p>'}`}
+// Toca una casilla: abre lo que hay que prepararle (si tiene varios presupuestos, se elige cuál)
+let CSEM={};
+async function verSemana(k,f){const x=CSEM[k][f],pend=x.pr.filter(i=>!SEM[i].entregado),ids=pend.length?pend:x.pr;
+ if(!ids.length){$('dsem').close();return tab('web')}
+ if(ids.length==1&&!x.web.length)return verPres(SEM[ids[0]]);
+ $('ddiat').textContent=x.n;
+ $('ddial').innerHTML=ids.map(i=>`<button type="button" class="s" style="text-align:left" onclick="$('ddia').close();verPres(SEM[${i}])">Presupuesto Nº ${SEM[i].id} · ${money(SEM[i].total)}</button>`).join('')
+  +(x.web.length?`<button type="button" class="s" style="text-align:left" onclick="$('ddia').close();$('dsem').close();tab('web')">🛒 Ver pedido web (falta presupuesto)</button>`:'');
+ $('ddiap').hidden=true;$('ddia').showModal()}
 function filHist(b){HF=b.dataset.f;document.querySelectorAll('#hfil button').forEach(x=>x.classList.toggle('on',x==b));selH.clear();lh=30;cargaHist()}
 const entTag=(p,anu)=>anu?'':p.entregado?` <span class="tag" style="color:#16a34a">Entregado ✓ ${new Date(p.entregado).toLocaleDateString('es',{day:'2-digit',month:'2-digit'})}</span>`:p.unificado_en?'':' <span class="tag" style="color:var(--no)">Sin entregar</span>';
 async function cuentaPend(){const{count,error}=await sb.from('presupuestos').select('id',{count:'exact',head:true}).is('entregado',null).is('unificado_en',null).gt('total',0);$('hpend').textContent=error||!count?'':`(${count})`}
